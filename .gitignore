@@ -4,3 +4,4 @@ results/experiments/*.log
 .vscode/
 .idea/
 results/trial/
+models/trial/
