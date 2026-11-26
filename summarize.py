@@ -15,7 +15,7 @@ FOLDER = "results/experiments"
 CHARTS = {
     "open_map.png": ["approxq_open", "dqn_open", "ppo_open"],
     "random_maps.png": ["approxq_random", "dqn_random", "ppo_random"],
-    "ablations.png": ["ppo_open", "ppo_open_no_path", "ppo_open_no_coverage",
+    "ablations.png": ["ppo_open", "ppo_open_no_path", "ppo_open_no_coverage", "dqn_open_small",
                       "dqn_open", "dqn_open_no_double"],
 }
 EXTRA_MAPS = ["unseen", "open"]

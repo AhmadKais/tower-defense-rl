@@ -1,0 +1,9 @@
+{
+  "win_rate": 0.0,
+  "score": 50.0,
+  "waves": 6.0,
+  "lives": 0.0,
+  "seed": 1,
+  "episodes": 3000,
+  "test_map": "unseen"
+}

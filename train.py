@@ -31,6 +31,7 @@ def parse_args():
     parser.add_argument("--extra-tests", nargs="*", default=[],
                         help="more maps to test on at the end (generalization)")
     parser.add_argument("--no-double", action="store_true", help="DQN without double DQN")
+    parser.add_argument("--small-dqn", action="store_true", help="DQN with a smaller network")
     parser.add_argument("--hide", nargs="*", default=[], choices=CHANNEL_NAMES,
                         help="observation grids to leave out (ablation)")
     parser.add_argument("--threads", type=int, default=None, help="cpu threads for torch")
@@ -69,7 +70,8 @@ def main():
     for channel in args.hide:
         hidden.append(CHANNEL_NAMES.index(channel))
     env = TowerDefenseEnv(args.map, seed=args.seed, hidden_channels=hidden)
-    agent = new_agent(args.agent, env, args.episodes, double_dqn=not args.no_double)
+    agent = new_agent(args.agent, env, args.episodes, double_dqn=not args.no_double,
+                      small_dqn=args.small_dqn)
 
     log = []
     for episode in range(1, args.episodes + 1):

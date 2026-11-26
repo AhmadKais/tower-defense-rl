@@ -20,12 +20,16 @@ def model_path(kind, map_name):
     return "models/" + kind + "_" + map_name + model_extension(kind)
 
 
-def new_agent(kind, env, episodes, double_dqn=True):
+def new_agent(kind, env, episodes, double_dqn=True, small_dqn=False):
     obs_shape = (env.n_channels, env.height, env.width)
     if kind == "approxq":
         # random moves fade out over the first 60% of the training
         return ApproxQAgent(eps_episodes=max(1, int(episodes * 0.6)))
     if kind == "dqn":
+        if small_dqn:
+            # the faster setting that turned out not to learn (kept as an ablation)
+            return DQNAgent(obs_shape, env.n_actions, eps_episodes=max(1, int(episodes * 0.6)),
+                            double_dqn=double_dqn, width=32, train_every=2)
         return DQNAgent(obs_shape, env.n_actions, eps_episodes=max(1, int(episodes * 0.6)),
                         double_dqn=double_dqn)
     if kind == "ppo":

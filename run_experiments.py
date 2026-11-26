@@ -16,9 +16,9 @@ SEEDS = [0, 1, 2]
 # the slowest ones come first so the workers stay busy until the end
 EXPERIMENTS = {
     # 2. a new random map every game, tested on other random maps and on "unseen"
-    "dqn_random": ["--agent", "dqn", "--map", "random", "--episodes", "6000",
+    "dqn_random": ["--agent", "dqn", "--map", "random", "--episodes", "10000",
                    "--extra-tests", "unseen", "open"],
-    "ppo_random": ["--agent", "ppo", "--map", "random", "--episodes", "6000",
+    "ppo_random": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
                    "--extra-tests", "unseen", "open"],
     # 1. one fixed map where the greedy strategy loses
     "dqn_open": ["--agent", "dqn", "--map", "open", "--episodes", "3000"],
@@ -30,6 +30,8 @@ EXPERIMENTS = {
     "approxq_random": ["--agent", "approxq", "--map", "random", "--episodes", "1000",
                        "--extra-tests", "unseen", "open"],
     # 4. ablations on the open map
+    "dqn_open_small": ["--agent", "dqn", "--map", "open", "--episodes", "3000",
+                       "--small-dqn"],
     "dqn_open_no_double": ["--agent", "dqn", "--map", "open", "--episodes", "3000",
                            "--no-double"],
     "ppo_open_no_path": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
