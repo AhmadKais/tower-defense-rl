@@ -60,7 +60,8 @@ def run_job(experiment, seed):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", nargs="*", default=None, help="experiment names to run")
-    parser.add_argument("--workers", type=int, default=6)
+    # 3 at a time: 6 used too much memory together with other programs
+    parser.add_argument("--workers", type=int, default=3)
     args = parser.parse_args()
 
     names = list(EXPERIMENTS)
