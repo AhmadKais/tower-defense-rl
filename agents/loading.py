@@ -1,8 +1,36 @@
 # Creating agents by name, and loading trained ones.
 
-from agents.baselines import GreedyAgent, RandomAgent
+import os
 
-AGENT_NAMES = ["random", "greedy"]
+from agents.approx_q import ApproxQAgent
+from agents.baselines import GreedyAgent, RandomAgent
+from agents.dqn import DQNAgent
+from agents.ppo import PPOAgent
+
+LEARNERS = ["approxq", "dqn", "ppo"]
+
+
+def model_extension(kind):
+    if kind == "approxq":
+        return ".json"
+    return ".pt"
+
+
+def model_path(kind, map_name):
+    return "models/" + kind + "_" + map_name + model_extension(kind)
+
+
+def new_agent(kind, env, episodes, double_dqn=True):
+    obs_shape = (env.n_channels, env.height, env.width)
+    if kind == "approxq":
+        # random moves fade out over the first 60% of the training
+        return ApproxQAgent(eps_episodes=max(1, int(episodes * 0.6)))
+    if kind == "dqn":
+        return DQNAgent(obs_shape, env.n_actions, eps_episodes=max(1, int(episodes * 0.6)),
+                        double_dqn=double_dqn)
+    if kind == "ppo":
+        return PPOAgent(obs_shape, env.n_actions)
+    raise ValueError("unknown learning agent: " + kind)
 
 
 def load_agent(kind, env, path=None):
@@ -10,4 +38,10 @@ def load_agent(kind, env, path=None):
         return RandomAgent()
     if kind == "greedy":
         return GreedyAgent()
-    raise ValueError("unknown agent: " + kind)
+    if path is None:
+        path = model_path(kind, env.map_name)
+    if not os.path.exists(path):
+        raise FileNotFoundError(path + " not found, train it first with train.py")
+    agent = new_agent(kind, env, 1)
+    agent.load(path)
+    return agent

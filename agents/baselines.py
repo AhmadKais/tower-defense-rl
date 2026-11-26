@@ -7,8 +7,9 @@
 
 import random
 
-from td.coverage import coverage_grid, exposure, tower_area
-from td.env import TOWER, WALL
+from agents.effects import placement_effects
+from td import rules
+from td.legal import TOWER
 
 
 class RandomAgent:
@@ -18,26 +19,14 @@ class RandomAgent:
 
 class GreedyAgent:
     def act(self, env, obs=None, greedy=False):
-        grid = coverage_grid(env.towers, env.height, env.width)
-        now = exposure(env.path, grid)
-        on_path = set(env.path)
         best_action = env.start_action
         best_gain = 0.0
-        for action in env.legal_actions():
-            kind, cell = env.decode(action)
-            if kind != WALL and kind != TOWER:
-                continue
-            path = env.path
-            if cell in on_path:
-                path = env.path_if_blocked(cell)
-            if kind == TOWER:
-                new_grid = grid.copy()
-                for covered in tower_area(cell, env.height, env.width):
-                    new_grid[covered] += 1
-                gain = (exposure(path, new_grid) - now) / 4.0  # a tower costs 4 walls
-            else:
-                gain = exposure(path, grid) - now
+        for effect in placement_effects(env):
+            cost = rules.WALL_COST
+            if effect.kind == TOWER:
+                cost = rules.TOWER_COST
+            gain = effect.exposure_gain / cost
             if gain > best_gain:
                 best_gain = gain
-                best_action = action
+                best_action = effect.action
         return best_action

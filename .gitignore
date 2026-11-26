@@ -3,3 +3,4 @@ __pycache__/
 results/experiments/*.log
 .vscode/
 .idea/
+results/trial/

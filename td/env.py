@@ -24,8 +24,11 @@ from td.wave import simulate_wave
 
 
 class TowerDefenseEnv:
-    def __init__(self, map_name="open", seed=None):
+    def __init__(self, map_name="open", seed=None, hidden_channels=None):
         self.map_name = map_name
+        self.hidden_channels = []
+        if hidden_channels is not None:
+            self.hidden_channels = list(hidden_channels)
         self.rng = random.Random(seed)
         self.rocks, self.spawn, self.base = load_map(map_name, self.rng)
         self.height, self.width = self.rocks.shape
@@ -34,6 +37,7 @@ class TowerDefenseEnv:
         self.start_action = 2 * self.n_cells
         self.n_channels = N_CHANNELS
         self.on_tick = None  # set by the game window to draw the waves
+        self.version = 0     # goes up on every change, so agents can cache per state
         self.reset()
 
     def reset(self):
@@ -59,6 +63,7 @@ class TowerDefenseEnv:
         self.dist = distance_field(self.blocked(), self.base)
         self.path = shortest_path(self.dist, self.spawn)
         self.mask = None  # the legal moves have to be worked out again
+        self.version += 1
 
     def encode(self, kind, cell):
         if kind == START:
@@ -114,6 +119,7 @@ class TowerDefenseEnv:
         self.wave += 1
         self.gold += rules.WAVE_GOLD
         self.mask = None
+        self.version += 1
         reward = kills * rules.KILL_REWARD - lives_lost * rules.LIFE_PENALTY
         self.score += reward
         if self.lives == 0:
@@ -131,4 +137,7 @@ class TowerDefenseEnv:
                 "kills": self.kills, "won": self.won, "score": self.score}
 
     def get_observation(self):
-        return make_observation(self)
+        obs = make_observation(self)
+        for channel in self.hidden_channels:  # for the ablation experiments
+            obs[channel] = 0.0
+        return obs

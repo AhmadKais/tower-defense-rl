@@ -1,0 +1,54 @@
+# Test any agent on any maps, without random moves.
+#   python evaluate.py --agent greedy --maps open rocks unseen random
+#   python evaluate.py --agent dqn --model models/dqn_random.pt --maps unseen random
+# The results are added to results/evaluations.json.
+
+import argparse
+import json
+import os
+import random
+
+from agents.loading import load_agent
+from agents.training import evaluate
+from td.env import TowerDefenseEnv
+
+
+def save_result(key, result):
+    path = "results/evaluations.json"
+    results = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            results = json.load(f)
+    results[key] = result
+    os.makedirs("results", exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(results, f, indent=2, sort_keys=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--agent", default="greedy")
+    parser.add_argument("--model", default=None)
+    parser.add_argument("--maps", nargs="*", default=["open", "rocks", "unseen", "random"])
+    parser.add_argument("--games", type=int, default=100)
+    parser.add_argument("--label", default=None, help="name in the results file")
+    args = parser.parse_args()
+
+    label = args.label
+    if label is None:
+        label = args.agent
+        if args.model is not None:
+            label = os.path.splitext(os.path.basename(args.model))[0]
+    for map_name in args.maps:
+        random.seed(0)
+        env = TowerDefenseEnv(map_name, seed=1000)  # the same test maps for every agent
+        agent = load_agent(args.agent, env, args.model)
+        result = evaluate(env, agent, args.games)
+        print(f"{label:28s} {map_name:7s} wins {result['win_rate']:4.0%}  "
+              f"score {result['score']:6.1f}  waves {result['waves']:3.1f}  "
+              f"lives {result['lives']:4.1f}", flush=True)
+        save_result(label + " on " + map_name, result)
+
+
+if __name__ == "__main__":
+    main()

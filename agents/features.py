@@ -1,0 +1,57 @@
+# Features for approximate Q-learning: Q(s, a) = sum of w_i * f_i(s, a).
+#
+# A placement is described by what it adds: how much readier the defense gets for
+# the next wave, how many more tower shots an enemy gets, how much longer the route
+# gets. "Start the wave" is described by how ready the board is now. So the agent
+# learns the same choice a player makes: build more, or is the defense ready?
+# (Gold is left out on purpose: an earlier version had it, and the agent learned
+# that cheap walls are good just because they leave more gold.)
+
+from agents.effects import placement_effects
+from td import rules
+from td.coverage import coverage_grid, exposure
+from td.enemies import WAVES, Enemy, wave_enemies
+from td.legal import TOWER
+
+
+def readiness(shots, wave):
+    # a rough guess of how much of the next wave the towers can kill: every enemy
+    # gets shots * delay hits (slow enemies stay longer in range). 1 = all of it.
+    if wave >= len(WAVES):
+        return 1.0
+    kinds = wave_enemies(wave)
+    total = 0.0
+    for kind in kinds:
+        enemy = Enemy(kind, wave)
+        damage = shots * enemy.delay * rules.TOWER_DAMAGE
+        total += min(1.0, damage / enemy.hp)
+    return total / len(kinds)
+
+
+def all_features(env):
+    # returns {action: {feature name: value}} for every legal action
+    grid = coverage_grid(env.towers, env.height, env.width)
+    shots_now = float(exposure(env.path, grid))
+    ready_now = readiness(shots_now, env.wave)
+
+    features = {}
+    features[env.start_action] = {
+        "start": 1.0,
+        "start-ready": ready_now,
+        "start-shots": shots_now / 50.0,
+    }
+    for effect in placement_effects(env):
+        kind_name = "wall"
+        cost = rules.WALL_COST
+        if effect.kind == TOWER:
+            kind_name = "tower"
+            cost = rules.TOWER_COST
+        ready_after = readiness(shots_now + effect.exposure_gain, env.wave)
+        features[effect.action] = {
+            kind_name: 1.0,
+            "ready-gain": (ready_after - ready_now) / cost,
+            "shots-gain": effect.exposure_gain / cost / 10.0,
+            "path-gain": effect.path_gain / 10.0,
+            "cell-coverage": effect.cell_coverage / 4.0,
+        }
+    return features
