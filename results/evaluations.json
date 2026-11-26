@@ -1,0 +1,50 @@
+{
+  "greedy on open": {
+    "lives": 0.0,
+    "score": 51.0,
+    "waves": 6.0,
+    "win_rate": 0.0
+  },
+  "greedy on random": {
+    "lives": 0.51,
+    "score": 69.21,
+    "waves": 7.12,
+    "win_rate": 0.14
+  },
+  "greedy on rocks": {
+    "lives": 2.0,
+    "score": 98.0,
+    "waves": 8.0,
+    "win_rate": 1.0
+  },
+  "greedy on unseen": {
+    "lives": 0.0,
+    "score": 47.0,
+    "waves": 6.0,
+    "win_rate": 0.0
+  },
+  "random on open": {
+    "lives": 0.0,
+    "score": -24.91,
+    "waves": 2.2,
+    "win_rate": 0.0
+  },
+  "random on random": {
+    "lives": 0.0,
+    "score": -25.13,
+    "waves": 2.3,
+    "win_rate": 0.0
+  },
+  "random on rocks": {
+    "lives": 0.0,
+    "score": -25.56,
+    "waves": 2.25,
+    "win_rate": 0.0
+  },
+  "random on unseen": {
+    "lives": 0.0,
+    "score": -25.09,
+    "waves": 2.27,
+    "win_rate": 0.0
+  }
+}

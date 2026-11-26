@@ -13,10 +13,11 @@ from agents.replay_buffer import ReplayBuffer
 
 
 class DQNAgent:
+    # width 32 and a training step every 2 moves keep it fast enough for a CPU
     def __init__(self, obs_shape, n_actions, lr=3e-4, gamma=0.99, batch_size=64,
-                 buffer_size=20000, warmup=1000, train_every=1, target_every=500,
+                 buffer_size=20000, warmup=1000, train_every=2, target_every=500,
                  eps_start=1.0, eps_end=0.05, eps_episodes=1000, reward_scale=0.1,
-                 double_dqn=True):
+                 double_dqn=True, width=32):
         self.device = torch.device("cpu")
         if torch.cuda.is_available():
             self.device = torch.device("cuda")
@@ -34,8 +35,8 @@ class DQNAgent:
         self.episodes = 0
 
         channels = obs_shape[0]
-        self.net = QNetwork(channels).to(self.device)
-        self.target = QNetwork(channels).to(self.device)
+        self.net = QNetwork(channels, width).to(self.device)
+        self.target = QNetwork(channels, width).to(self.device)
         self.target.load_state_dict(self.net.state_dict())
         self.optimizer = torch.optim.Adam(self.net.parameters(), lr=lr)
         self.buffer = ReplayBuffer(buffer_size, obs_shape, n_actions)
