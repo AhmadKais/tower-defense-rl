@@ -4,11 +4,13 @@
 
 import pygame
 
-from td.board import WaveEffects, center, draw_road, enemy_position, make_grass
+from td.board import WaveEffects, enemy_facing, enemy_position
 from td.coverage import tower_area
+from td.decor import center, draw_road, make_grass, make_vignette
+from td.enemy_sprites import draw_enemy, draw_health
 from td.panel import draw_end_banner, draw_panel
-from td.sprites import (CELL, draw_castle, draw_enemy, draw_health, draw_portal, draw_rock,
-                        draw_tower, draw_wall)
+from td.particles import draw_bullets
+from td.sprites import CELL, draw_castle, draw_portal, draw_rock, draw_tower, draw_wall
 
 PANEL = 300
 SUBSTEPS = 3
@@ -34,6 +36,9 @@ class GameView:
         self.frame = 0
         self.effects = WaveEffects()
         self.grass = make_grass(env.height, env.width)
+        self.vignette = make_vignette(env.height, env.width)
+        # the board is drawn on its own surface, so it can shake when the base is hit
+        self.board = pygame.Surface((env.width * CELL, env.height * CELL))
 
     def events(self):
         # handles quitting and the speed keys, returns the other events for the caller
@@ -65,52 +70,56 @@ class GameView:
         if self.closed:
             return
         env = self.env
-        screen = self.screen
+        board = self.board
         self.frame += 1
-        screen.blit(self.grass, (0, 0))
-        draw_road(screen, env.path)
+        board.blit(self.grass, (0, 0))
+        draw_road(board, env.path)
         for r in range(env.height):
             for c in range(env.width):
                 if env.rocks[r, c]:
-                    draw_rock(screen, c * CELL, r * CELL)
+                    draw_rock(board, c * CELL, r * CELL)
                 elif env.walls[r, c]:
-                    draw_wall(screen, c * CELL, r * CELL)
-        draw_portal(screen, center(env.spawn), self.frame)
-        draw_castle(screen, center(env.base), self.frame, self.effects.hurt > 0)
+                    draw_wall(board, c * CELL, r * CELL)
+        draw_portal(board, center(env.spawn), self.frame)
+        draw_castle(board, center(env.base), self.frame, self.effects.hurt > 0)
         if hover is not None:
             glow = pygame.Surface((CELL, CELL), pygame.SRCALPHA)
             glow.fill((90, 150, 255, 70))
             for cell in tower_area(hover, env.height, env.width):
-                screen.blit(glow, (cell[1] * CELL, cell[0] * CELL))
+                board.blit(glow, (cell[1] * CELL, cell[0] * CELL))
 
-        # the guns flash and the shots show in the first half of a tick
-        firing = shots is not None and progress < 0.5
+        # the guns flash at the start of a tick, then the bullets fly
         shooting = set()
-        if firing:
+        if shots is not None and progress < 0.3:
             for tower, cell in shots:
                 shooting.add(tower)
         for tower in env.towers:
-            draw_tower(screen, center(tower), self.effects.gun_angle(tower), tower in shooting)
-        if firing:
-            for tower, cell in shots:
-                pygame.draw.line(screen, (255, 245, 170), center(tower), center(cell), 3)
+            draw_tower(board, center(tower), self.effects.gun_angle(tower), tower in shooting)
         if enemies is not None:
             for enemy in enemies:
                 position = enemy_position(env.path, enemy, progress)
-                draw_enemy(screen, enemy.kind, position)
-                draw_health(screen, position, enemy.hp, enemy.max_hp)
-        self.effects.draw(screen, self.fonts["text"])
+                facing = enemy_facing(env.path, enemy)
+                draw_enemy(board, enemy.kind, position, 1.0, self.frame, facing)
+                draw_health(board, position, enemy.hp, enemy.max_hp)
+        if shots is not None:
+            draw_bullets(board, shots, progress, center)
+        self.effects.draw(board, self.fonts["text"])
+        board.blit(self.vignette, (0, 0))
+        self.effects.draw_title(board, self.fonts["huge"])
 
+        self.screen.fill((0, 0, 0), (0, 0, board.get_width(), board.get_height()))
+        self.screen.blit(board, self.effects.shake())
         speed = f"speed {self.fps} ticks/s"
         if self.paused:
             speed += "   PAUSED"
-        draw_panel(screen, self.fonts, env, self.message, env.width * CELL, speed)
+        draw_panel(self.screen, self.fonts, env, self.message, env.width * CELL, speed)
         if env.done:
-            draw_end_banner(screen, self.fonts, env.width * CELL, env.height * CELL, env.won)
+            draw_end_banner(self.screen, self.fonts, board.get_width(), board.get_height(),
+                            env.won)
         pygame.display.flip()
 
     def new_tick(self, enemies, shots):
-        self.effects.new_tick(self.env.path, self.env.base, enemies, shots)
+        self.effects.new_tick(self.env, enemies, shots)
 
     def on_tick(self, enemies, shots):
         # called by the wave every tick

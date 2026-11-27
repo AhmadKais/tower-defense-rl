@@ -4,8 +4,9 @@
 import pygame
 
 from td.enemies import WAVES, wave_mix
+from td.enemy_sprites import draw_enemy
 from td.rules import START_LIVES
-from td.sprites import draw_coin, draw_enemy, draw_heart
+from td.sprites import draw_coin, draw_heart
 
 BACKGROUND = (28, 32, 40)
 CARD = (40, 46, 58)
