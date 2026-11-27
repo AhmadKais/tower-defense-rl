@@ -13,7 +13,8 @@ human players:
 |---|---|
 | ![ppo](results/ppo_open.gif) | ![greedy](results/greedy_open.gif) |
 
-*Results: see [Results](#results).*
+*Left: PPO, trained only on random maps, wins the open map it never saw (score 118
+of 118). Right: the greedy strategy loses the same map in wave 6.*
 
 ## Contents
 
@@ -100,3 +101,220 @@ python -m unittest -v
 The actions are numbers: a wall on cell i is action i, a tower on cell i is action
 108 + i, and starting the wave is action 216. That is 217 actions, most of them
 illegal at any moment, so every agent gets a mask of the legal ones.
+
+## The agents
+
+All agents see the same game and get the same mask of legal actions.
+
+| agent | type | what it learns from |
+|---|---|---|
+| random | baseline | nothing, picks a legal action at random |
+| greedy | baseline, hand written | builds where a tower covers the most of the path per gold, then starts the wave |
+| approximate Q-learning | value based RL | Q(s, a) = w · f(s, a), with features we designed (how much a placement adds to the defense, how ready the defense is for the next wave) |
+| DQN | value based RL | a convolutional network on the whole board, replay buffer, target network, double DQN |
+| PPO | policy based RL | an actor-critic network with the same body as DQN, clipped updates, GAE |
+
+**The board the networks see** is 14 layers of 9 × 12: rocks, walls, towers, spawn,
+base, the current enemy path, tower coverage, distance to the base, and the gold,
+wave, lives and enemy mix of the next wave.
+
+**The networks** are fully convolutional: three 3 × 3 convolutions (the last two
+dilated, so each cell "sees" most of the board), plus an average of the whole board
+added back to every cell. They output one value for "wall here" and one for "tower
+here" on every cell, and one for "start the wave". So the same network works on any
+map size.
+
+Settings: discount 0.99 (0.95 for approximate Q-learning), rewards scaled by 0.1 for
+learning. DQN: learning rate 3e-4, batch 64, replay 20,000, target update every 500
+steps, ε from 1 to 0.05 over the first 60% of the training. PPO: learning rate 3e-4,
+1,024 steps per update, 4 epochs, clip 0.2, λ = 0.95, entropy 0.01.
+
+## How the experiments were run
+
+- Every experiment was trained with **3 seeds** (0, 1, 2). The numbers are the
+  mean ± standard deviation over the seeds.
+- Every trained agent was tested on **100 games** with no random moves and seed 1000,
+  so the test games were never seen in training. On a fixed map the game is
+  deterministic, so a test there is really "does it win or not". On random maps the
+  100 test games are 100 different maps.
+- Training length: 3,000 games on a fixed map, 10,000 on random maps (1,000 for
+  approximate Q-learning, which stops improving long before).
+- Everything ran on a laptop CPU, 3 trainings at a time. One DQN run on random maps
+  took about 6 hours, one PPO run about 35 minutes.
+
+```
+python run_experiments.py    # all 36 runs, skips the ones already done
+python summarize.py          # the tables and the charts below
+```
+
+## Results
+
+### 1. One fixed map: the open map
+
+| agent | wins | score (max 118) | waves survived |
+|---|---|---|---|
+| random | 0% | −25 | 2.2 |
+| greedy | 0% | 51 | 6 |
+| approximate Q-learning | 0% ± 0 | 22 ± 24 | 5 |
+| DQN | 67% ± 58 | 108 ± 17 | 8 |
+| PPO | 67% ± 58 | 94 ± 37 | 7 |
+
+Both networks found a perfect defense on 2 of the 3 seeds (score 118: every enemy
+killed, no life lost). The third DQN seed survived all the waves but lost lives (89),
+and the third PPO seed got stuck at the greedy level (52). Approximate Q-learning
+stays below greedy: a weighted sum of features cannot express "build a corridor".
+
+![open map](results/open_map.png)
+
+**What they learned:** greedy puts each tower where it covers the most path, and the
+enemies walk past them once. PPO and DQN put a line of towers next to the spawn that
+works like a wall: the enemies have to walk down and back up along it, past the same
+towers twice.
+
+| greedy | PPO | DQN |
+|---|---|---|
+| ![](results/heatmap_greedy_open.png) | ![](results/heatmap_ppo_open.png) | ![](results/heatmap_dqn_open.png) |
+
+### 2. Generalization: a new random map every game
+
+| agent | wins on 100 new random maps | score | wins on the open map | wins on the unseen map |
+|---|---|---|---|---|
+| greedy | 14% | 69 | 0% | 0% |
+| approximate Q-learning | 0% ± 0 | 12 ± 7 | 0% | 0% |
+| DQN | 18% ± 11 | 51 ± 10 | 1 of 3 seeds | 1 of 3 seeds |
+| **PPO** | **51% ± 7** | **83 ± 3** | **all 3 seeds** | 1 of 3 seeds |
+
+This is the main result. PPO trained on random maps wins more than **3 times as often
+as greedy** on maps it has never seen, and wins the open map with every seed although
+it never trained on it. DQN learns much more slowly here (see the chart): a little
+better than greedy in wins, worse in score.
+
+The "unseen" map (spawn and base in opposite corners) is the hardest case: only one
+seed of each network wins it. We kept this map as it was on purpose, because changing
+it after seeing the results would mean tuning the test to the agents.
+
+![random maps](results/random_maps.png)
+
+### 3. Trained directly on the unseen map
+
+| agent | wins | score |
+|---|---|---|
+| greedy | 0% | 47 |
+| DQN | **100% ± 0** | **118 ± 0** |
+| PPO | 0% ± 0 | 71 ± 16 |
+
+A surprise: on this map DQN found the perfect defense with all 3 seeds, and PPO with
+none. Our guess is that PPO's policy becomes sure of itself too early here and stops
+exploring, while DQN keeps 5% random moves and its replay buffer keeps the rare good
+games. So neither method is better everywhere.
+
+![](results/dqn_unseen.gif)
+
+### 4. Ablations (open map)
+
+| change | wins | score | compare with |
+|---|---|---|---|
+| PPO, path and distance layers hidden | 100% ± 0 | 111 ± 12 | PPO: 67% |
+| PPO, coverage layer hidden | 100% ± 0 | 110 ± 9 | PPO: 67% |
+| DQN without double DQN | 100% ± 0 | 118 ± 0 | DQN: 67% |
+| DQN with a small network (32 channels, a step every 2 moves) | 0% ± 0 | 60 ± 21 | DQN: 67% |
+
+- Hiding the path or the coverage did **not** hurt PPO: the network works them out
+  from the walls and towers by itself. With 3 seeds, 100% against 67% is one seed,
+  not a real gain.
+- Double DQN did not help here; plain DQN won with all 3 seeds. The overestimation
+  that double DQN fixes seems small in this game.
+- **The network size matters a lot**: the smaller, faster DQN never won.
+
+![ablations](results/ablations.png)
+
+### Does it really learn?
+
+`learning_check.py` tests the same agent before and after training, on the same games:
+
+| agent (open map) | before training | after training |
+|---|---|---|
+| PPO | 0% wins, score −12 | 100% wins, score 118 |
+| DQN | 0% wins, score −12 | 100% wins, score 118 |
+| approximate Q-learning | score −32 | score 42 |
+
+`tests/test_learning.py` checks this automatically on a small map.
+
+### Human players
+
+`human_play.py` saves every human game in `results/human_scores.csv`.
+
+| player | map | score | waves |
+|---|---|---|---|
+| *to be filled in by the team* | open | | |
+
+### Conclusions
+
+1. RL finds defenses that a simple hand written rule does not: on the open map greedy
+   always loses, and both networks can play perfectly.
+2. Learning on random maps gives a strategy that carries over to new maps. PPO did
+   this best (51% wins against 14% for greedy).
+3. The results depend a lot on the seed. With one seed we could have reported anything
+   from "PPO loses" to "PPO is perfect", which is why every experiment has 3.
+4. Hand made features (approximate Q-learning, the extra input layers) were less
+   useful than letting a network learn from the raw board.
+
+**Limits:** only 3 seeds, one board size, and DQN on random maps might need much
+longer training than we could run on a CPU.
+
+## Project structure
+
+```
+td/                  the game
+  rules.py           costs, gold, lives, rewards
+  enemies.py         enemy types and the 8 waves
+  maps.py            fixed maps and the random map generator
+  paths.py           breadth first search distances and the shortest path
+  legal.py           which placements are allowed
+  coverage.py        tower range and coverage
+  wave.py            plays a wave tick by tick
+  observation.py     the 14 board layers
+  env.py             the environment: reset, step, legal actions
+  render.py, panel.py   the pygame window
+agents/
+  baselines.py       random and greedy
+  effects.py, features.py, approx_q.py    approximate Q-learning
+  networks.py        the convolutional networks
+  replay_buffer.py, dqn.py                DQN
+  ppo.py             PPO
+  training.py        the play, train and evaluate loops
+  loading.py         create, save and load agents
+train.py, evaluate.py, play.py, human_play.py
+run_experiments.py, summarize.py, heatmaps.py, make_gif.py, learning_check.py
+tests/               unit tests for the game, the agents and the learning
+models/experiments/  the trained model of every run
+results/             charts, heat maps, gifs, and the results of every run
+```
+
+## Team
+
+| member | part |
+|---|---|
+| 1 | the game, the baselines, human play, the visualizations |
+| 2 | value based RL: approximate Q-learning and DQN |
+| 3 | policy based RL: PPO, the experiments and the analysis |
+
+`DESIGN.md` lists the files each member owns.
+
+## Tests
+
+```
+python -m unittest -v
+```
+
+24 tests: paths, legal placements, waves, observations, the agents, and a test that
+approximate Q-learning really improves with training.
+
+## References
+
+- Sutton and Barto, *Reinforcement Learning: An Introduction*, 2nd edition, 2018.
+- Mnih et al., *Human-level control through deep reinforcement learning*, Nature 2015.
+- van Hasselt, Guez and Silver, *Deep Reinforcement Learning with Double Q-learning*, AAAI 2016.
+- Schulman et al., *Proximal Policy Optimization Algorithms*, 2017.
+- Schulman et al., *High-Dimensional Continuous Control Using Generalized Advantage Estimation*, ICLR 2016.
+- Huang and Ontañón, *A Closer Look at Invalid Action Masking in Policy Gradient Algorithms*, FLAIRS 2022.

@@ -5,3 +5,4 @@ results/experiments/*.log
 .idea/
 results/trial/
 models/trial/
+results/experiments_old/
