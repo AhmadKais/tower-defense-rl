@@ -4,6 +4,8 @@
 # left click = wall (1 gold), right click = tower (4 gold), space = start the wave.
 # During a wave: up / down arrow = faster / slower, P = pause.
 # Your result is added to results/human_scores.csv, to compare with the agents.
+# With --coach a trained PPO agent shows on the board where it would build.
+#   python human_play.py --map open --coach models/experiments/ppo_random_seed0.pt
 
 import argparse
 import csv
@@ -11,6 +13,8 @@ import os
 
 import pygame
 
+from agents.loading import load_agent
+from agents.scores import action_scores
 from td.env import TowerDefenseEnv
 from td.legal import TOWER, WALL
 from td.render import GameView
@@ -36,12 +40,17 @@ def main():
     parser.add_argument("--name", default="player")
     parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--seed", type=int, default=None, help="for --map random")
+    parser.add_argument("--coach", default=None, help="a PPO model that gives hints")
     args = parser.parse_args()
 
     env = TowerDefenseEnv(args.map, seed=args.seed, random_waves=args.random_waves)
     view = GameView(env, title="Tower defense - your turn")
     env.on_tick = view.on_tick
     view.message = HELP
+    coach = None
+    if args.coach is not None:
+        coach = load_agent("ppo", env, args.coach)
+    coach_saw = -1
     hover = None
     while not view.closed and not env.done:
         for event in view.events():
@@ -64,6 +73,10 @@ def main():
                 obs, reward, done, info = env.step(env.start_action)
                 view.message = (HELP + f"\n\nlast wave: {info['wave kills']} killed,"
                                 f"\n{info['wave lives lost']} lives lost")
+        if coach is not None and coach_saw != env.version:
+            # the coach looks again after every change to the board
+            view.thoughts = action_scores(coach, "ppo", env, env.get_observation())
+            coach_saw = env.version
         tower_hover = None
         if hover is not None and env.is_free(hover):
             tower_hover = hover

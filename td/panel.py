@@ -84,7 +84,7 @@ def draw_panel(screen, fonts, env, message, x, fps, paused):
 
     # the keys and the speed at the bottom
     bottom = screen.get_height() - 46
-    screen.blit(fonts["small"].render("up/down: speed   P: pause", True, DIM), (left, bottom))
+    screen.blit(fonts["small"].render("up/down: speed  P: pause  T: AI", True, DIM), (left, bottom))
     speed_text = f"speed {fps} ticks/s"
     if paused:
         speed_text += "   PAUSED"

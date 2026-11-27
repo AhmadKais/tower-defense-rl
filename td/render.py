@@ -1,11 +1,12 @@
 # Drawing the game in a pygame window: the board on the left, a side panel on the right.
-# Keys while a wave runs: up arrow = faster, down arrow = slower, P = pause.
+# Keys: up arrow = faster, down arrow = slower, P = pause, T = show what the agent thinks.
 # Every game tick is drawn as a few frames, so the enemies move smoothly between cells.
 
 import pygame
 
 from td.board import WaveEffects
 from td.decor import draw_ground, make_grass, make_vignette
+from td.overlay import draw_overlay
 from td.panel import draw_end_banner, draw_panel, make_fonts
 from td.sprites import CELL
 from td.units import draw_units
@@ -26,6 +27,8 @@ class GameView:
         self.closed = False
         self.paused = False
         self.message = ""
+        self.thoughts = None      # action scores of the agent, set by play.py
+        self.show_thoughts = True
         self.frame = 0
         self.effects = WaveEffects()
         self.grass = make_grass(env.height, env.width)
@@ -48,6 +51,8 @@ class GameView:
                 self.fps = max(1, self.fps // 2)
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_p:
                 self.paused = not self.paused
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_t:
+                self.show_thoughts = not self.show_thoughts
             else:
                 others.append(event)
         return others
@@ -66,6 +71,8 @@ class GameView:
         board = self.board
         self.frame += 1
         draw_ground(board, env, self.grass, self.frame, self.effects.hurt > 0, hover)
+        if self.thoughts is not None and self.show_thoughts and enemies is None:
+            draw_overlay(board, env, self.thoughts, self.fonts["small"])
 
         draw_units(board, env, self.effects, enemies, shots, progress, self.frame)
         self.effects.draw(board, self.fonts["text"])

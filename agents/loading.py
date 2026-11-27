@@ -5,6 +5,7 @@ import os
 from agents.approx_q import ApproxQAgent
 from agents.baselines import GreedyAgent, RandomAgent
 from agents.dqn import DQNAgent
+from agents.planner import PlannerAgent
 from agents.ppo import PPOAgent
 
 LEARNERS = ["approxq", "dqn", "ppo"]
@@ -42,6 +43,9 @@ def load_agent(kind, env, path=None):
         return RandomAgent()
     if kind == "greedy":
         return GreedyAgent()
+    if kind == "planner":
+        # plans on top of a trained PPO agent, path = that agent's model
+        return PlannerAgent(load_agent("ppo", env, path))
     if path is None:
         path = model_path(kind, env.map_name)
     if not os.path.exists(path):

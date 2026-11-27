@@ -1,12 +1,15 @@
 # Watch an agent play.
 #   python play.py --agent greedy --map open
 #   python play.py --agent random --map random --games 3
-# Keys: up / down arrow = faster / slower, P = pause.
+#   python play.py --agent ppo --model models/experiments/ppo_random_seed0.pt --thoughts
+# --thoughts shows where the agent wants to build before every move.
+# Keys: up / down arrow = faster / slower, P = pause, T = thoughts on / off.
 
 import argparse
 import random
 
 from agents.loading import load_agent
+from agents.scores import agent_thoughts
 from td.env import TowerDefenseEnv
 from td.legal import START
 from td.render import GameView
@@ -18,6 +21,7 @@ def main():
     parser.add_argument("--map", default="open")
     parser.add_argument("--model", default=None, help="path of a saved model")
     parser.add_argument("--games", type=int, default=1)
+    parser.add_argument("--thoughts", action="store_true", help="show what the agent thinks")
     parser.add_argument("--fps", type=int, default=20)
     parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--seed", type=int, default=None)
@@ -36,6 +40,11 @@ def main():
         view.draw()
         view.wait(500)
         while not env.done and not view.closed:
+            if args.thoughts:
+                view.thoughts = agent_thoughts(agent, args.agent, env, obs)
+                view.draw()
+                view.events()
+                view.wait(700)  # time to look at what it thinks
             action = agent.act(env, obs, greedy=True)
             kind, cell = env.decode(action)
             if kind == START:
