@@ -2,12 +2,14 @@
 
 A tower defense game written from scratch, where agents learn **where to build** walls
 and towers to stop waves of enemies, using only the reward of the game. Three
-reinforcement learning methods are compared with a hand written strategy and with
-human players:
+model-free reinforcement learning methods and one model-based planner are compared
+with a hand written strategy and with human players:
 
 1. **Approximate Q-learning**: a linear model over features we designed
 2. **DQN**: a fully convolutional network that looks at the whole board
 3. **PPO**: an actor-critic network with the same input
+4. **Planner**: PPO plus look-ahead, it tries its best moves in a copy of the game
+   before choosing (the idea behind AlphaZero, in a small form)
 
 | PPO (learned) | greedy strategy (hand written) |
 |---|---|
@@ -55,7 +57,24 @@ Watch an agent:
 python play.py --agent greedy --map rocks
 python play.py --agent ppo --map open
 python play.py --agent dqn --map random --games 3
+python play.py --agent ppo --model models/experiments/ppo_random_seed0.pt --map random --thoughts
+python play.py --agent planner --model models/experiments/ppo_random_seed0.pt --map random
 ```
+
+`--thoughts` shows **what the agent thinks** before every move: its 10 favourite moves
+are coloured on the board (blue = tower, orange = wall, the number = how much it likes
+it, 100 = its choice), and the yellow ring is the move it makes. T turns it on and off.
+
+![what DQN thinks](results/thoughts_dqn.png)
+
+Play with a coach, a trained PPO agent that shows where it would build:
+
+```
+python human_play.py --map open --coach models/experiments/ppo_random_seed0.pt
+```
+
+Hard mode, a new random mix of enemies every game: add `--random-waves` to any of
+these commands.
 
 Train and test:
 
@@ -113,6 +132,7 @@ All agents see the same game and get the same mask of legal actions.
 | approximate Q-learning | value based RL | Q(s, a) = w · f(s, a), with features we designed (how much a placement adds to the defense, how ready the defense is for the next wave) |
 | DQN | value based RL | a convolutional network on the whole board, replay buffer, target network, double DQN |
 | PPO | policy based RL | an actor-critic network with the same body as DQN, clipped updates, GAE |
+| planner | model-based planning on top of PPO | before every move: copy the game, try PPO's 3 favourite moves, let PPO play each copy to the end, keep the move with the most reward |
 
 **The board the networks see** is 14 layers of 9 × 12: rocks, walls, towers, spawn,
 base, the current enemy path, tower coverage, distance to the base, and the gold,
@@ -228,6 +248,27 @@ games. So neither method is better everywhere.
 
 ![ablations](results/ablations.png)
 
+### 5. Planning: looking ahead with the game as a model
+
+The planner uses the three PPO agents trained on random maps, without any extra
+training. Same 100 new random maps as in result 2:
+
+| agent | wins on 100 new random maps | score | wins on the open map | wins on the unseen map |
+|---|---|---|---|---|
+| greedy | 14% | 69 | 0% | 0% |
+| PPO | 51% ± 7 | 83 ± 3 | all 3 seeds | 1 of 3 seeds |
+| **planner (PPO + look-ahead)** | **79% ± 8** | **103 ± 3** | all 3 seeds | **2 of 3 seeds** |
+
+Looking ahead raises the win rate from 51% to 79%, and every seed improved (53 → 87,
+56 → 78, 43 → 71). PPO's policy is a good guide to which moves are worth trying, and
+the simulation catches its mistakes. The price is time: the planner plays about 75
+games in its head per real game, so one game takes about 15 seconds instead of 0.2.
+
+This is the same split as in AlphaZero: a learned policy suggests moves, and search
+with the real rules checks them. It only works because we have a perfect simulator of
+our own game. The planner is never used for training here; using its better moves as
+training targets for PPO (like AlphaZero does) is a natural next step.
+
 ### Does it really learn?
 
 `learning_check.py` tests the same agent before and after training, on the same games:
@@ -258,6 +299,8 @@ games. So neither method is better everywhere.
    from "PPO loses" to "PPO is perfect", which is why every experiment has 3.
 4. Hand made features (approximate Q-learning, the extra input layers) were less
    useful than letting a network learn from the raw board.
+5. Learning and planning work best together: PPO alone wins 51% of new maps, PPO plus
+   a short look-ahead with the game rules wins 79%.
 
 **Limits:** only 3 seeds, one board size, and DQN on random maps might need much
 longer training than we could run on a CPU.
@@ -280,12 +323,15 @@ td/                  the game
   panel.py           the side panel
   sprites.py, enemy_sprites.py   towers, walls, rocks, castle, enemies
   decor.py, units.py, board.py, particles.py   ground, moving units and effects
+  overlay.py         "what the agent thinks" on the board
 agents/
   baselines.py       random and greedy
   effects.py, features.py, approx_q.py    approximate Q-learning
   networks.py        the convolutional networks
   replay_buffer.py, dqn.py                DQN
   ppo.py, ppo_math.py   PPO and its formulas (GAE, clipped loss)
+  planner.py         the planner: look-ahead in copies of the game
+  scores.py          how much an agent likes each action (overlay, coach, planner)
   training.py        the play, train and evaluate loops
   loading.py         create, save and load agents
 train.py, evaluate.py, play.py, human_play.py
@@ -311,8 +357,9 @@ results/             charts, heat maps, gifs, and the results of every run
 python -m unittest -v
 ```
 
-24 tests: paths, legal placements, waves, observations, the agents, and a test that
-approximate Q-learning really improves with training.
+27 tests: paths, legal placements, waves, observations, the agents, the action
+scores, the planner (it must not change the real game), and a test that approximate
+Q-learning really improves with training.
 
 ## References
 
@@ -322,3 +369,5 @@ approximate Q-learning really improves with training.
 - Schulman et al., *Proximal Policy Optimization Algorithms*, 2017.
 - Schulman et al., *High-Dimensional Continuous Control Using Generalized Advantage Estimation*, ICLR 2016.
 - Huang and Ontañón, *A Closer Look at Invalid Action Masking in Policy Gradient Algorithms*, FLAIRS 2022.
+- Tesauro and Galperin, *On-line Policy Improvement using Monte-Carlo Search*, NeurIPS 1996.
+- Silver et al., *Mastering the game of Go without human knowledge*, Nature 2017 (AlphaZero's predecessor, AlphaGo Zero).
