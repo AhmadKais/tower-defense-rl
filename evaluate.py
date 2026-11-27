@@ -31,6 +31,7 @@ def main():
     parser.add_argument("--model", default=None)
     parser.add_argument("--maps", nargs="*", default=["open", "rocks", "unseen", "random"])
     parser.add_argument("--games", type=int, default=100)
+    parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--label", default=None, help="name in the results file")
     args = parser.parse_args()
 
@@ -39,9 +40,12 @@ def main():
         label = args.agent
         if args.model is not None:
             label = os.path.splitext(os.path.basename(args.model))[0]
+    if args.random_waves:
+        label += " (random waves)"
     for map_name in args.maps:
         random.seed(0)
-        env = TowerDefenseEnv(map_name, seed=1000)  # the same test maps for every agent
+        # seed 1000: the same test maps (and waves) for every agent
+        env = TowerDefenseEnv(map_name, seed=1000, random_waves=args.random_waves)
         agent = load_agent(args.agent, env, args.model)
         result = evaluate(env, agent, args.games)
         print(f"{label:28s} {map_name:7s} wins {result['win_rate']:4.0%}  "

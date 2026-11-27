@@ -33,10 +33,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--map", default="open")
     parser.add_argument("--name", default="player")
+    parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--seed", type=int, default=None, help="for --map random")
     args = parser.parse_args()
 
-    env = TowerDefenseEnv(args.map, seed=args.seed)
+    env = TowerDefenseEnv(args.map, seed=args.seed, random_waves=args.random_waves)
     view = GameView(env, title="Tower defense - your turn")
     env.on_tick = view.on_tick
     view.message = HELP

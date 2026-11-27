@@ -26,13 +26,14 @@ def main():
     parser.add_argument("--agent", default="greedy")
     parser.add_argument("--model", default=None)
     parser.add_argument("--map", default="open")
+    parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--every", type=int, default=3, help="keep every Nth tick of a wave")
     parser.add_argument("--out", default=None)
     args = parser.parse_args()
 
     random.seed(args.seed)
-    env = TowerDefenseEnv(args.map, seed=1000 + args.seed)
+    env = TowerDefenseEnv(args.map, seed=1000 + args.seed, random_waves=args.random_waves)
     agent = load_agent(args.agent, env, args.model)
     view = GameView(env, fps=1000)
     frames = []

@@ -36,7 +36,7 @@ def simulate_wave(env, on_tick=None):
     # so the game can be drawn while the wave runs.
     path = env.path
     covering = towers_per_cell(path, env.towers)
-    waiting = wave_enemies(env.wave)
+    waiting = wave_enemies(env.waves, env.wave)
     enemies = []
     kills = 0
     lives_lost = 0

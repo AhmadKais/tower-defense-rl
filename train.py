@@ -34,6 +34,7 @@ def parse_args():
     parser.add_argument("--small-dqn", action="store_true", help="DQN with a smaller network")
     parser.add_argument("--hide", nargs="*", default=[], choices=CHANNEL_NAMES,
                         help="observation grids to leave out (ablation)")
+    parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--threads", type=int, default=None, help="cpu threads for torch")
     return parser.parse_args()
 
@@ -69,7 +70,8 @@ def main():
     hidden = []
     for channel in args.hide:
         hidden.append(CHANNEL_NAMES.index(channel))
-    env = TowerDefenseEnv(args.map, seed=args.seed, hidden_channels=hidden)
+    env = TowerDefenseEnv(args.map, seed=args.seed, hidden_channels=hidden,
+                          random_waves=args.random_waves)
     agent = new_agent(args.agent, env, args.episodes, double_dqn=not args.no_double,
                       small_dqn=args.small_dqn)
 
@@ -95,7 +97,8 @@ def main():
     test_map = args.test_map
     if test_map is None:
         test_map = args.map
-    test_env = TowerDefenseEnv(test_map, seed=1000, hidden_channels=hidden)
+    test_env = TowerDefenseEnv(test_map, seed=1000, hidden_channels=hidden,
+                               random_waves=args.random_waves)
     result = evaluate(test_env, agent, args.test_games)
     print(f"test on {test_map}: wins {result['win_rate']:.0%}, score {result['score']:.1f}, "
           f"waves {result['waves']:.1f}, lives {result['lives']:.1f}")
@@ -103,7 +106,8 @@ def main():
     result["episodes"] = args.episodes
     result["test_map"] = test_map
     for map_name in args.extra_tests:
-        extra_env = TowerDefenseEnv(map_name, seed=1000, hidden_channels=hidden)
+        extra_env = TowerDefenseEnv(map_name, seed=1000, hidden_channels=hidden,
+                                    random_waves=args.random_waves)
         extra = evaluate(extra_env, agent, args.test_games)
         print(f"test on {map_name}: wins {extra['win_rate']:.0%}, score {extra['score']:.1f}")
         result["on " + map_name] = extra

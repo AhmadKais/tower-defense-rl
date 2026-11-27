@@ -6,7 +6,7 @@ import numpy as np
 
 from td import rules
 from td.coverage import coverage_grid
-from td.enemies import TYPE_NAMES, WAVES, wave_mix
+from td.enemies import TYPE_NAMES, wave_mix
 
 CHANNEL_NAMES = [
     "rocks", "walls", "towers", "spawn", "base", "path", "coverage", "distance",
@@ -31,9 +31,9 @@ def make_observation(env):
     obs[7][reachable] = env.dist[reachable] / float(height * width)
 
     obs[8] = min(env.gold / 20.0, 1.0)
-    obs[9] = env.wave / float(len(WAVES))
+    obs[9] = env.wave / float(len(env.waves))
     obs[10] = env.lives / float(rules.START_LIVES)
-    mix = wave_mix(env.wave)
+    mix = wave_mix(env.waves, env.wave)
     for i in range(len(TYPE_NAMES)):
         obs[11 + i] = mix[TYPE_NAMES[i]] / 10.0
     return obs

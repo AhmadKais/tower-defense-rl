@@ -10,16 +10,16 @@
 from agents.effects import placement_effects
 from td import rules
 from td.coverage import coverage_grid, exposure
-from td.enemies import WAVES, Enemy, wave_enemies
+from td.enemies import Enemy, wave_enemies
 from td.legal import TOWER
 
 
-def readiness(shots, wave):
+def readiness(shots, waves, wave):
     # a rough guess of how much of the next wave the towers can kill: every enemy
     # gets shots * delay hits (slow enemies stay longer in range). 1 = all of it.
-    if wave >= len(WAVES):
+    if wave >= len(waves):
         return 1.0
-    kinds = wave_enemies(wave)
+    kinds = wave_enemies(waves, wave)
     total = 0.0
     for kind in kinds:
         enemy = Enemy(kind, wave)
@@ -32,7 +32,7 @@ def all_features(env):
     # returns {action: {feature name: value}} for every legal action
     grid = coverage_grid(env.towers, env.height, env.width)
     shots_now = float(exposure(env.path, grid))
-    ready_now = readiness(shots_now, env.wave)
+    ready_now = readiness(shots_now, env.waves, env.wave)
 
     features = {}
     features[env.start_action] = {
@@ -46,7 +46,7 @@ def all_features(env):
         if effect.kind == TOWER:
             kind_name = "tower"
             cost = rules.TOWER_COST
-        ready_after = readiness(shots_now + effect.exposure_gain, env.wave)
+        ready_after = readiness(shots_now + effect.exposure_gain, env.waves, env.wave)
         features[effect.action] = {
             kind_name: 1.0,
             "ready-gain": (ready_after - ready_now) / cost,

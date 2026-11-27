@@ -29,6 +29,13 @@ EXPERIMENTS = {
     "ppo_unseen": ["--agent", "ppo", "--map", "unseen", "--episodes", "3000"],
     "approxq_random": ["--agent", "approxq", "--map", "random", "--episodes", "1000",
                        "--extra-tests", "unseen", "open"],
+    # 5. hard mode: a new random mix of enemies every game, so nothing can be memorized
+    "ppo_random_waves": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
+                         "--random-waves", "--extra-tests", "open", "unseen"],
+    "dqn_open_waves": ["--agent", "dqn", "--map", "open", "--episodes", "3000",
+                       "--random-waves"],
+    "ppo_open_waves": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
+                       "--random-waves"],
     # 4. ablations on the open map
     "dqn_open_small": ["--agent", "dqn", "--map", "open", "--episodes", "3000",
                        "--small-dqn"],

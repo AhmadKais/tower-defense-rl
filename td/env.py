@@ -15,7 +15,7 @@ import random
 import numpy as np
 
 from td import rules
-from td.enemies import WAVES
+from td.enemies import WAVES, make_random_waves
 from td.legal import START, TOWER, WALL, is_free, legal_mask, path_if_blocked
 from td.maps import load_map
 from td.observation import N_CHANNELS, make_observation
@@ -24,8 +24,9 @@ from td.wave import simulate_wave
 
 
 class TowerDefenseEnv:
-    def __init__(self, map_name="open", seed=None, hidden_channels=None):
+    def __init__(self, map_name="open", seed=None, hidden_channels=None, random_waves=False):
         self.map_name = map_name
+        self.random_waves = random_waves  # a new mix of enemies every game
         self.hidden_channels = []
         if hidden_channels is not None:
             self.hidden_channels = list(hidden_channels)
@@ -43,6 +44,9 @@ class TowerDefenseEnv:
     def reset(self):
         if self.map_name == "random":
             self.rocks, self.spawn, self.base = load_map("random", self.rng)
+        self.waves = WAVES
+        if self.random_waves:
+            self.waves = make_random_waves(self.rng)
         self.walls = np.zeros((self.height, self.width), dtype=bool)
         self.tower_grid = np.zeros((self.height, self.width), dtype=bool)
         self.towers = []
@@ -124,7 +128,7 @@ class TowerDefenseEnv:
         self.score += reward
         if self.lives == 0:
             self.done = True
-        elif self.wave == len(WAVES):
+        elif self.wave == len(self.waves):
             self.done = True
             self.won = True
         info = self.info()

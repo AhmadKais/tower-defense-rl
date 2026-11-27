@@ -18,12 +18,13 @@ def main():
     parser.add_argument("--model", default=None, help="path of a saved model")
     parser.add_argument("--games", type=int, default=1)
     parser.add_argument("--fps", type=int, default=20)
+    parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
 
     if args.seed is not None:
         random.seed(args.seed)
-    env = TowerDefenseEnv(args.map, seed=args.seed)
+    env = TowerDefenseEnv(args.map, seed=args.seed, random_waves=args.random_waves)
     agent = load_agent(args.agent, env, args.model)
     view = GameView(env, fps=args.fps, title="Tower defense - " + args.agent)
     env.on_tick = view.on_tick

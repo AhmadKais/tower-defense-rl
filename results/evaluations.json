@@ -1,4 +1,28 @@
 {
+  "greedy (random waves) on open": {
+    "lives": 0.71,
+    "score": 93.54,
+    "waves": 5.77,
+    "win_rate": 0.17
+  },
+  "greedy (random waves) on random": {
+    "lives": 0.83,
+    "score": 91.4,
+    "waves": 5.85,
+    "win_rate": 0.14
+  },
+  "greedy (random waves) on rocks": {
+    "lives": 1.71,
+    "score": 126.08,
+    "waves": 6.72,
+    "win_rate": 0.3
+  },
+  "greedy (random waves) on unseen": {
+    "lives": 0.41,
+    "score": 82.59,
+    "waves": 5.5,
+    "win_rate": 0.09
+  },
   "greedy on open": {
     "lives": 0.0,
     "score": 51.0,
@@ -21,6 +45,18 @@
     "lives": 0.0,
     "score": 47.0,
     "waves": 6.0,
+    "win_rate": 0.0
+  },
+  "random (random waves) on open": {
+    "lives": 0.0,
+    "score": -21.59,
+    "waves": 2.35,
+    "win_rate": 0.0
+  },
+  "random (random waves) on random": {
+    "lives": 0.0,
+    "score": -21.14,
+    "waves": 2.31,
     "win_rate": 0.0
   },
   "random on open": {

@@ -3,7 +3,7 @@
 
 import pygame
 
-from td.enemies import WAVES, wave_mix
+from td.enemies import wave_mix
 from td.enemy_sprites import draw_enemy
 from td.rules import START_LIVES
 from td.sprites import draw_coin, draw_heart
@@ -30,10 +30,11 @@ def draw_panel(screen, fonts, env, message, x, speed_text):
     screen.blit(fonts["title"].render("TOWER DEFENSE", True, GOLD), (left, 12))
 
     # the wave number and one block per wave
-    wave = min(env.wave + 1, len(WAVES))
-    screen.blit(fonts["text"].render(f"WAVE {wave} / {len(WAVES)}", True, TEXT), (left, 50))
-    block = inner // len(WAVES)
-    for i in range(len(WAVES)):
+    waves = len(env.waves)
+    wave = min(env.wave + 1, waves)
+    screen.blit(fonts["text"].render(f"WAVE {wave} / {waves}", True, TEXT), (left, 50))
+    block = inner // waves
+    for i in range(waves):
         color = (60, 66, 80)
         if i < env.wave:
             color = (90, 190, 110)
@@ -57,7 +58,7 @@ def draw_panel(screen, fonts, env, message, x, speed_text):
     screen.blit(fonts["small"].render(title, True, DIM), (left + 4, 192))
     row = 216
     if not env.done:
-        mix = wave_mix(env.wave)
+        mix = wave_mix(env.waves, env.wave)
         for kind in mix:
             if mix[kind] > 0:
                 draw_enemy(screen, kind, (left + 20, row + 12), 0.8)

@@ -10,6 +10,8 @@ ENEMY_TYPES = {
 }
 TYPE_NAMES = ["runner", "soldier", "tank"]
 HP_GROWTH = 0.15
+MAX_OF_A_TYPE = 30   # so a random wave is never a flood of runners
+RANDOM_WAVE_STRENGTH = 1.7  # tuned so greedy wins about as often as with the fixed waves
 
 WAVES = [
     [("soldier", 6)],
@@ -35,21 +37,56 @@ class Enemy:
         self.wait = self.delay
 
 
-def wave_enemies(index):
+def wave_enemies(waves, index):
     # the enemy types of a wave in the order they come in
     kinds = []
-    for kind, count in WAVES[index]:
+    for kind, count in waves[index]:
         for i in range(count):
             kinds.append(kind)
     return kinds
 
 
-def wave_mix(index):
+def wave_mix(waves, index):
     # how many of each type the wave has, used in the observation
     counts = {}
     for name in TYPE_NAMES:
         counts[name] = 0
-    if index < len(WAVES):
-        for kind, count in WAVES[index]:
+    if index < len(waves):
+        for kind, count in waves[index]:
             counts[kind] += count
     return counts
+
+
+def threat(kind):
+    # about how much tower fire it takes to stop one enemy of this type, times the
+    # lives it costs: health / ticks per step (fast ones are in range for less time)
+    info = ENEMY_TYPES[kind]
+    return info["hp"] / info["delay"] * info["damage"]
+
+
+def wave_threat(wave):
+    total = 0.0
+    for kind, count in wave:
+        total += threat(kind) * count
+    return total
+
+
+def make_random_waves(rng, strength=RANDOM_WAVE_STRENGTH):
+    # 8 waves with a random mix of enemies. Each one is about as dangerous as the
+    # fixed wave with the same number, so every game is different and the agent has
+    # to look at what is coming.
+    waves = []
+    for fixed in WAVES:
+        budget = wave_threat(fixed) * strength
+        kinds = rng.sample(TYPE_NAMES, 2)
+        share = 0.3 + 0.4 * rng.random()
+        if rng.random() < 0.3:
+            share = 1.0  # sometimes only one type
+        wave = []
+        count = round(budget * share / threat(kinds[0]))
+        wave.append((kinds[0], min(MAX_OF_A_TYPE, max(1, count))))
+        if share < 1.0:
+            count = round(budget * (1 - share) / threat(kinds[1]))
+            wave.append((kinds[1], min(MAX_OF_A_TYPE, max(1, count))))
+        waves.append(wave)
+    return waves

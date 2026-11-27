@@ -12,6 +12,7 @@ from agents.approx_q import ApproxQAgent
 from agents.baselines import GreedyAgent, RandomAgent
 from agents.dqn import DQNAgent
 from agents.features import all_features, readiness
+from td.enemies import WAVES
 from agents.networks import QNetwork
 from agents.ppo import PPOAgent
 from agents.replay_buffer import ReplayBuffer
@@ -49,8 +50,8 @@ class TestFeatures(unittest.TestCase):
         self.assertEqual(sorted(features), env.legal_actions())
 
     def test_readiness(self):
-        self.assertEqual(readiness(0.0, 0), 0.0)
-        self.assertEqual(readiness(1000.0, 0), 1.0)
+        self.assertEqual(readiness(0.0, WAVES, 0), 0.0)
+        self.assertEqual(readiness(1000.0, WAVES, 0), 1.0)
 
     def test_q_learning_update_moves_towards_the_target(self):
         env = TowerDefenseEnv("open")
