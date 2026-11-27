@@ -41,7 +41,6 @@ class DQNAgent:
         self.optimizer = torch.optim.Adam(self.net.parameters(), lr=lr)
         self.buffer = ReplayBuffer(buffer_size, obs_shape, n_actions)
 
-    @property
     def epsilon(self):
         progress = min(1.0, self.episodes / self.eps_episodes)
         return self.eps_start + progress * (self.eps_end - self.eps_start)
@@ -53,7 +52,7 @@ class DQNAgent:
 
     def act(self, env, obs, greedy=False):
         legal = env.legal_actions()
-        if not greedy and random.random() < self.epsilon:
+        if not greedy and random.random() < self.epsilon():
             return random.choice(legal)
         q = self.q_values(obs)
         best = legal[0]

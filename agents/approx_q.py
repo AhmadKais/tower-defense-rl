@@ -23,7 +23,6 @@ class ApproxQAgent:
         self.cache_id = None
         self.cache = None
 
-    @property
     def epsilon(self):
         progress = min(1.0, self.episodes / self.eps_episodes)
         return self.eps_start + progress * (self.eps_end - self.eps_start)
@@ -38,7 +37,8 @@ class ApproxQAgent:
     def q_value(self, features):
         total = 0.0
         for name in features:
-            total += self.weights.get(name, 0.0) * features[name]
+            if name in self.weights:
+                total += self.weights[name] * features[name]
         return total
 
     def best(self, env):
@@ -53,7 +53,7 @@ class ApproxQAgent:
         return best_action, best_q
 
     def act(self, env, obs=None, greedy=False):
-        if not greedy and random.random() < self.epsilon:
+        if not greedy and random.random() < self.epsilon():
             return random.choice(env.legal_actions())
         action, q = self.best(env)
         return action
@@ -66,7 +66,9 @@ class ApproxQAgent:
             target += self.gamma * best_q
         diff = target - self.q_value(features)
         for name in features:
-            old = self.weights.get(name, 0.0)
+            old = 0.0
+            if name in self.weights:
+                old = self.weights[name]
             self.weights[name] = old + self.alpha * diff * features[name]
 
     def end_episode(self):

@@ -14,7 +14,10 @@ def distance_field(blocked, target):
     walls = blocked.tolist()  # plain lists are much faster than numpy for single cells
     dist = []
     for r in range(height):
-        dist.append([-1] * width)
+        row = []
+        for c in range(width):
+            row.append(-1)
+        dist.append(row)
     dist[target[0]][target[1]] = 0
     queue = deque([target])
     while len(queue) > 0:

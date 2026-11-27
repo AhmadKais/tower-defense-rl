@@ -54,7 +54,7 @@ Every experiment: 3 seeds, 100 test games, mean ± std.
 | member | part | files |
 |---|---|---|
 | 1 | the game, baselines, human play, visualizations | `td/`, `agents/baselines.py`, `human_play.py`, `play.py` |
-| 2 | value based RL: approximate Q-learning and DQN | `agents/features.py`, `agents/approx_q.py`, `agents/dqn.py`, `agents/replay_buffer.py` |
-| 3 | policy based RL: PPO, experiments and analysis | `agents/ppo.py`, `run_experiments.py`, `summarize.py`, `heatmaps.py` |
+| 2 | value based RL: approximate Q-learning and DQN | `agents/effects.py`, `agents/features.py`, `agents/approx_q.py`, `agents/dqn.py`, `agents/replay_buffer.py`, `agents/networks.py` |
+| 3 | policy based RL: PPO, experiments and analysis | `agents/ppo.py`, `agents/ppo_math.py`, `run_experiments.py`, `summarize.py`, `charts.py`, `heatmaps.py`, `learning_check.py` |
 
 Everyone should be able to explain the game rules and the main results.

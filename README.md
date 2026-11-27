@@ -267,25 +267,29 @@ longer training than we could run on a CPU.
 ```
 td/                  the game
   rules.py           costs, gold, lives, rewards
-  enemies.py         enemy types and the 8 waves
+  enemies.py         enemy types, the 8 waves and the random waves (hard mode)
   maps.py            fixed maps and the random map generator
   paths.py           breadth first search distances and the shortest path
   legal.py           which placements are allowed
   coverage.py        tower range and coverage
   wave.py            plays a wave tick by tick
   observation.py     the 14 board layers
-  env.py             the environment: reset, step, legal actions
-  render.py, panel.py   the pygame window
+  grid.py            the board: blocked cells, the path, action numbers, legal moves
+  env.py             the environment: reset, step, waves, rewards
+  render.py          the pygame window
+  panel.py           the side panel
+  sprites.py, enemy_sprites.py   towers, walls, rocks, castle, enemies
+  decor.py, units.py, board.py, particles.py   ground, moving units and effects
 agents/
   baselines.py       random and greedy
   effects.py, features.py, approx_q.py    approximate Q-learning
   networks.py        the convolutional networks
   replay_buffer.py, dqn.py                DQN
-  ppo.py             PPO
+  ppo.py, ppo_math.py   PPO and its formulas (GAE, clipped loss)
   training.py        the play, train and evaluate loops
   loading.py         create, save and load agents
 train.py, evaluate.py, play.py, human_play.py
-run_experiments.py, summarize.py, heatmaps.py, make_gif.py, learning_check.py
+run_experiments.py, summarize.py, charts.py, heatmaps.py, make_gif.py, learning_check.py
 tests/               unit tests for the game, the agents and the learning
 models/experiments/  the trained model of every run
 results/             charts, heat maps, gifs, and the results of every run

@@ -1,18 +1,15 @@
-# PPO (proximal policy optimization), an actor-critic method.
-# The actor gives a probability for every legal action, the critic guesses the value
-# of the state. After every rollout of a few hundred steps:
-#   advantage = how much better an action was than the critic expected (GAE)
-#   the actor is pushed towards actions with a positive advantage, but the ratio
-#   new_prob / old_prob is clipped to [1 - clip, 1 + clip] so one update can't
-#   change the policy too much.
+# PPO (proximal policy optimization), an actor-critic method. The actor gives a
+# probability for every legal action, the critic guesses the value of the state.
+# After every rollout the actor is pushed towards actions that turned out better than
+# expected, but only a little per update (clipping). The formulas are in ppo_math.py.
 
 import numpy as np
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 from torch.distributions import Categorical
 
 from agents.networks import ActorCritic
+from agents.ppo_math import compute_advantages, ppo_loss
 
 
 class PPOAgent:
@@ -79,20 +76,8 @@ class PPOAgent:
         return len(self.obs) >= self.rollout_steps
 
     def advantages(self, last_value):
-        # generalized advantage estimation, going backwards through the rollout
-        n = len(self.rewards)
-        advantages = np.zeros(n, dtype=np.float32)
-        running = 0.0
-        for t in range(n - 1, -1, -1):
-            next_value = last_value
-            if t < n - 1:
-                next_value = self.values[t + 1]
-            not_done = 1.0 - self.dones[t]
-            delta = self.rewards[t] + self.gamma * next_value * not_done - self.values[t]
-            running = delta + self.gamma * self.lam * not_done * running
-            advantages[t] = running
-        returns = advantages + np.array(self.values, dtype=np.float32)
-        return advantages, returns
+        return compute_advantages(self.rewards, self.values, self.dones, last_value,
+                                  self.gamma, self.lam)
 
     def learn(self, last_obs, last_mask, last_done):
         last_value = 0.0
@@ -115,14 +100,9 @@ class PPOAgent:
             order = torch.randperm(n)
             for start in range(0, n, self.batch_size):
                 idx = order[start:start + self.batch_size]
-                logits, values = self.net(obs[idx])
-                dist = Categorical(logits=logits.masked_fill(~masks[idx], -1e9))
-                log_probs = dist.log_prob(actions[idx])
-                ratio = torch.exp(log_probs - old_log_probs[idx])
-                clipped = torch.clamp(ratio, 1 - self.clip, 1 + self.clip)
-                actor_loss = -torch.min(ratio * advantages[idx], clipped * advantages[idx]).mean()
-                critic_loss = F.mse_loss(values, returns[idx])
-                loss = actor_loss + self.value_coef * critic_loss - self.entropy_coef * dist.entropy().mean()
+                loss = ppo_loss(self.net, obs[idx], masks[idx], actions[idx],
+                                old_log_probs[idx], advantages[idx], returns[idx],
+                                self.clip, self.value_coef, self.entropy_coef)
                 self.optimizer.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(self.net.parameters(), 0.5)

@@ -20,7 +20,17 @@ def draw_card(screen, x, y, width, height):
     pygame.draw.rect(screen, (60, 68, 84), (x, y, width, height), 1, border_radius=8)
 
 
-def draw_panel(screen, fonts, env, message, x, speed_text):
+def make_fonts():
+    fonts = {}
+    fonts["title"] = pygame.font.SysFont("consolas", 26, bold=True)
+    fonts["big"] = pygame.font.SysFont("consolas", 24, bold=True)
+    fonts["text"] = pygame.font.SysFont("consolas", 18)
+    fonts["small"] = pygame.font.SysFont("consolas", 15)
+    fonts["huge"] = pygame.font.SysFont("consolas", 64, bold=True)
+    return fonts
+
+
+def draw_panel(screen, fonts, env, message, x, fps, paused):
     width = screen.get_width() - x
     pygame.draw.rect(screen, BACKGROUND, (x, 0, width, screen.get_height()))
     pygame.draw.line(screen, (70, 78, 96), (x, 0), (x, screen.get_height()), 3)
@@ -75,6 +85,9 @@ def draw_panel(screen, fonts, env, message, x, speed_text):
     # the keys and the speed at the bottom
     bottom = screen.get_height() - 46
     screen.blit(fonts["small"].render("up/down: speed   P: pause", True, DIM), (left, bottom))
+    speed_text = f"speed {fps} ticks/s"
+    if paused:
+        speed_text += "   PAUSED"
     screen.blit(fonts["small"].render(speed_text, True, DIM), (left, bottom + 20))
 
 

@@ -31,7 +31,9 @@ def draw_tank(screen, x, y, scale, frame, facing):
     pygame.draw.ellipse(screen, SHADOW, (x - size, y + size - 6, 2 * size + 4, 10))
     for side in [-1, 1]:
         # the tracks, with stripes that move while it drives
-        track_y = y - size if side < 0 else y + size - 7
+        track_y = y + size - 7
+        if side < 0:
+            track_y = y - size
         pygame.draw.rect(screen, (45, 45, 50), (x - size - 2, track_y, 2 * size + 4, 7),
                          border_radius=3)
         offset = frame % 6

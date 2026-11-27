@@ -7,7 +7,8 @@ import argparse
 import random
 
 from agents.loading import load_agent
-from td.env import START, TowerDefenseEnv
+from td.env import TowerDefenseEnv
+from td.legal import START
 from td.render import GameView
 
 

@@ -4,13 +4,11 @@
 
 import pygame
 
-from td.board import WaveEffects, enemy_facing, enemy_position
-from td.coverage import tower_area
-from td.decor import center, draw_road, make_grass, make_vignette
-from td.enemy_sprites import draw_enemy, draw_health
-from td.panel import draw_end_banner, draw_panel
-from td.particles import draw_bullets
-from td.sprites import CELL, draw_castle, draw_portal, draw_rock, draw_tower, draw_wall
+from td.board import WaveEffects
+from td.decor import draw_ground, make_grass, make_vignette
+from td.panel import draw_end_banner, draw_panel, make_fonts
+from td.sprites import CELL
+from td.units import draw_units
 
 PANEL = 300
 SUBSTEPS = 3
@@ -23,12 +21,7 @@ class GameView:
         self.fps = fps
         self.screen = pygame.display.set_mode((env.width * CELL + PANEL, env.height * CELL))
         pygame.display.set_caption(title)
-        self.fonts = {}
-        self.fonts["title"] = pygame.font.SysFont("consolas", 26, bold=True)
-        self.fonts["big"] = pygame.font.SysFont("consolas", 24, bold=True)
-        self.fonts["text"] = pygame.font.SysFont("consolas", 18)
-        self.fonts["small"] = pygame.font.SysFont("consolas", 15)
-        self.fonts["huge"] = pygame.font.SysFont("consolas", 64, bold=True)
+        self.fonts = make_fonts()
         self.clock = pygame.time.Clock()
         self.closed = False
         self.paused = False
@@ -72,47 +65,17 @@ class GameView:
         env = self.env
         board = self.board
         self.frame += 1
-        board.blit(self.grass, (0, 0))
-        draw_road(board, env.path)
-        for r in range(env.height):
-            for c in range(env.width):
-                if env.rocks[r, c]:
-                    draw_rock(board, c * CELL, r * CELL)
-                elif env.walls[r, c]:
-                    draw_wall(board, c * CELL, r * CELL)
-        draw_portal(board, center(env.spawn), self.frame)
-        draw_castle(board, center(env.base), self.frame, self.effects.hurt > 0)
-        if hover is not None:
-            glow = pygame.Surface((CELL, CELL), pygame.SRCALPHA)
-            glow.fill((90, 150, 255, 70))
-            for cell in tower_area(hover, env.height, env.width):
-                board.blit(glow, (cell[1] * CELL, cell[0] * CELL))
+        draw_ground(board, env, self.grass, self.frame, self.effects.hurt > 0, hover)
 
-        # the guns flash at the start of a tick, then the bullets fly
-        shooting = set()
-        if shots is not None and progress < 0.3:
-            for tower, cell in shots:
-                shooting.add(tower)
-        for tower in env.towers:
-            draw_tower(board, center(tower), self.effects.gun_angle(tower), tower in shooting)
-        if enemies is not None:
-            for enemy in enemies:
-                position = enemy_position(env.path, enemy, progress)
-                facing = enemy_facing(env.path, enemy)
-                draw_enemy(board, enemy.kind, position, 1.0, self.frame, facing)
-                draw_health(board, position, enemy.hp, enemy.max_hp)
-        if shots is not None:
-            draw_bullets(board, shots, progress, center)
+        draw_units(board, env, self.effects, enemies, shots, progress, self.frame)
         self.effects.draw(board, self.fonts["text"])
         board.blit(self.vignette, (0, 0))
         self.effects.draw_title(board, self.fonts["huge"])
 
         self.screen.fill((0, 0, 0), (0, 0, board.get_width(), board.get_height()))
         self.screen.blit(board, self.effects.shake())
-        speed = f"speed {self.fps} ticks/s"
-        if self.paused:
-            speed += "   PAUSED"
-        draw_panel(self.screen, self.fonts, env, self.message, env.width * CELL, speed)
+        draw_panel(self.screen, self.fonts, env, self.message, env.width * CELL,
+                   self.fps, self.paused)
         if env.done:
             draw_end_banner(self.screen, self.fonts, board.get_width(), board.get_height(),
                             env.won)

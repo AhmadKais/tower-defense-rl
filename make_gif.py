@@ -12,13 +12,30 @@ import pygame
 from PIL import Image
 
 from agents.loading import load_agent
-from td.env import START, TowerDefenseEnv
+from td.env import TowerDefenseEnv
+from td.legal import START
 from td.render import GameView
 
 
 def grab(view, frames):
     data = pygame.image.tobytes(view.screen, "RGB")
     frames.append(Image.frombytes("RGB", view.screen.get_size(), data))
+
+
+class Recorder:
+    # called by the wave every tick, keeps a picture of every Nth tick
+    def __init__(self, view, every):
+        self.view = view
+        self.every = every
+        self.ticks = 0
+        self.frames = []
+
+    def on_tick(self, enemies, shots):
+        self.ticks += 1
+        self.view.new_tick(enemies, shots)
+        if self.ticks % self.every == 0:
+            self.view.draw(enemies, shots)
+            grab(self.view, self.frames)
 
 
 def main():
@@ -36,17 +53,9 @@ def main():
     env = TowerDefenseEnv(args.map, seed=1000 + args.seed, random_waves=args.random_waves)
     agent = load_agent(args.agent, env, args.model)
     view = GameView(env, fps=1000)
-    frames = []
-    ticks = [0]
-
-    def on_tick(enemies, shots):
-        ticks[0] += 1
-        view.new_tick(enemies, shots)
-        if ticks[0] % args.every == 0:
-            view.draw(enemies, shots)
-            grab(view, frames)
-
-    env.on_tick = on_tick
+    recorder = Recorder(view, args.every)
+    frames = recorder.frames
+    env.on_tick = recorder.on_tick
     obs = env.reset()
     view.message = args.agent
     view.draw()

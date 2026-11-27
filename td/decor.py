@@ -1,11 +1,14 @@
 # The ground: grass with flowers and bushes (drawn once), the road the enemies walk
-# on, and a dark edge around the board that makes the middle look lit.
+# on, the rocks, walls, portal and castle, and a dark edge around the board that
+# makes the middle look lit.
 
 import random
 
 import pygame
 
-from td.sprites import CELL, GRASS, GRASS_DARK, ROAD, ROAD_EDGE
+from td.coverage import tower_area
+from td.sprites import (CELL, GRASS, GRASS_DARK, ROAD, ROAD_EDGE, draw_castle, draw_portal,
+                        draw_rock, draw_wall)
 
 FLOWERS = [(245, 230, 120), (240, 150, 190), (235, 235, 245), (170, 150, 240)]
 
@@ -66,3 +69,22 @@ def draw_road(screen, path):
         for i in range(3):
             spot = (x + rng.randrange(-11, 12), y + rng.randrange(-11, 12))
             pygame.draw.circle(screen, (125, 100, 70), spot, rng.randrange(2, 4))
+
+
+def draw_ground(board, env, grass, frame, hurt, hover):
+    # everything under the towers and the enemies
+    board.blit(grass, (0, 0))
+    draw_road(board, env.path)
+    for r in range(env.height):
+        for c in range(env.width):
+            if env.rocks[r, c]:
+                draw_rock(board, c * CELL, r * CELL)
+            elif env.walls[r, c]:
+                draw_wall(board, c * CELL, r * CELL)
+    draw_portal(board, center(env.spawn), frame)
+    draw_castle(board, center(env.base), frame, hurt)
+    if hover is not None:
+        glow = pygame.Surface((CELL, CELL), pygame.SRCALPHA)
+        glow.fill((90, 150, 255, 70))
+        for cell in tower_area(hover, env.height, env.width):
+            board.blit(glow, (cell[1] * CELL, cell[0] * CELL))

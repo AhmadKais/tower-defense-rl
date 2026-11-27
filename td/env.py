@@ -7,8 +7,7 @@
 # Enemies walk the shortest path from the spawn to the base, so a placement that
 # would cut them off completely is not allowed.
 #
-# Actions are numbers: wall on cell i = i, tower on cell i = n_cells + i,
-# start the wave = 2 * n_cells.
+# The board, the path and the action numbers are in grid.py.
 
 import random
 
@@ -16,14 +15,14 @@ import numpy as np
 
 from td import rules
 from td.enemies import WAVES, make_random_waves
-from td.legal import START, TOWER, WALL, is_free, legal_mask, path_if_blocked
+from td.grid import Grid
+from td.legal import START, WALL
 from td.maps import load_map
 from td.observation import N_CHANNELS, make_observation
-from td.paths import distance_field, shortest_path
 from td.wave import simulate_wave
 
 
-class TowerDefenseEnv:
+class TowerDefenseEnv(Grid):
     def __init__(self, map_name="open", seed=None, hidden_channels=None, random_waves=False):
         self.map_name = map_name
         self.random_waves = random_waves  # a new mix of enemies every game
@@ -59,44 +58,6 @@ class TowerDefenseEnv:
         self.won = False
         self.update_path()
         return self.get_observation()
-
-    def blocked(self):
-        return self.rocks | self.walls | self.tower_grid
-
-    def update_path(self):
-        self.dist = distance_field(self.blocked(), self.base)
-        self.path = shortest_path(self.dist, self.spawn)
-        self.mask = None  # the legal moves have to be worked out again
-        self.version += 1
-
-    def encode(self, kind, cell):
-        if kind == START:
-            return self.start_action
-        return kind * self.n_cells + cell[0] * self.width + cell[1]
-
-    def decode(self, action):
-        if action == self.start_action:
-            return START, None
-        kind = action // self.n_cells
-        index = action % self.n_cells
-        return kind, (index // self.width, index % self.width)
-
-    def is_free(self, cell):
-        return is_free(self, cell)
-
-    def path_if_blocked(self, cell):
-        return path_if_blocked(self, cell)
-
-    def legal_mask(self):
-        if self.mask is None:  # worked out once per state
-            self.mask = legal_mask(self)
-        return self.mask
-
-    def legal_actions(self):
-        actions = []
-        for action in np.flatnonzero(self.legal_mask()):
-            actions.append(int(action))
-        return actions
 
     def step(self, action):
         if self.done:

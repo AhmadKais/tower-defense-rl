@@ -39,7 +39,7 @@ def parse_args():
     return parser.parse_args()
 
 
-def print_progress(log, agent):
+def print_progress(log, agent, kind):
     last = log[-50:]
     score = 0.0
     wins = 0
@@ -49,9 +49,10 @@ def print_progress(log, agent):
         wins += won
         waves += w
     n = len(last)
-    line = f"episode {len(log):5d} | score {score / n:6.1f} | wins {wins / n:4.0%} | waves {waves / n:3.1f}"
-    if hasattr(agent, "epsilon"):
-        line += f" | epsilon {agent.epsilon:.2f}"
+    line = f"episode {len(log):5d} | score {score / n:6.1f} | wins {wins / n:4.0%}"
+    line += f" | waves {waves / n:3.1f}"
+    if kind == "approxq" or kind == "dqn":
+        line += f" | epsilon {agent.epsilon():.2f}"
     print(line, flush=True)
 
 
@@ -80,7 +81,7 @@ def main():
         score, won, waves = run_episode(env, agent, args.agent)
         log.append((episode, score, int(won), waves))
         if episode % 50 == 0:
-            print_progress(log, agent)
+            print_progress(log, agent, args.agent)
 
     model_file = "models/" + name + model_extension(args.agent)
     os.makedirs(os.path.dirname(model_file), exist_ok=True)

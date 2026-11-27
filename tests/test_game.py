@@ -4,7 +4,8 @@
 import unittest
 
 from td import rules
-from td.env import START, TOWER, WALL, TowerDefenseEnv
+from td.env import TowerDefenseEnv
+from td.legal import START, TOWER, WALL
 from td.maps import parse_map
 from td.paths import distance_field, shortest_path
 

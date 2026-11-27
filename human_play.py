@@ -11,7 +11,8 @@ import os
 
 import pygame
 
-from td.env import TOWER, WALL, TowerDefenseEnv
+from td.env import TowerDefenseEnv
+from td.legal import TOWER, WALL
 from td.render import GameView
 
 HELP = "left click: wall (1)\nright click: tower (4)\nspace: start wave"
