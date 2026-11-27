@@ -40,6 +40,7 @@ def main():
 
     def on_tick(enemies, shots):
         ticks[0] += 1
+        view.new_tick(enemies, shots)
         if ticks[0] % args.every == 0:
             view.draw(enemies, shots)
             grab(view, frames)

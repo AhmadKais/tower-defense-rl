@@ -1,21 +1,17 @@
 # Drawing the game in a pygame window: the board on the left, a side panel on the right.
 # Keys while a wave runs: up arrow = faster, down arrow = slower, P = pause.
+# Every game tick is drawn as a few frames, so the enemies move smoothly between cells.
 
 import pygame
 
+from td.board import WaveEffects, center, draw_road, enemy_position, make_grass
 from td.coverage import tower_area
-from td.panel import draw_panel
+from td.panel import draw_end_banner, draw_panel
+from td.sprites import (CELL, draw_castle, draw_enemy, draw_health, draw_portal, draw_rock,
+                        draw_tower, draw_wall)
 
-CELL = 56
 PANEL = 300
-COLORS = {
-    "empty": (34, 40, 49), "grid": (44, 52, 64), "rock": (90, 90, 96),
-    "wall": (176, 128, 80), "tower": (70, 130, 230), "spawn": (80, 200, 120),
-    "base": (230, 80, 80), "path": (60, 70, 86), "text": (235, 235, 235),
-    "runner": (250, 210, 70), "soldier": (240, 140, 60), "tank": (200, 70, 200),
-    "shot": (255, 255, 180), "range": (70, 130, 230),
-}
-ENEMY_SIZES = {"runner": 9, "soldier": 12, "tank": 16}
+SUBSTEPS = 3
 
 
 class GameView:
@@ -25,12 +21,19 @@ class GameView:
         self.fps = fps
         self.screen = pygame.display.set_mode((env.width * CELL + PANEL, env.height * CELL))
         pygame.display.set_caption(title)
-        self.font = pygame.font.SysFont("consolas", 20)
-        self.big_font = pygame.font.SysFont("consolas", 28, bold=True)
+        self.fonts = {}
+        self.fonts["title"] = pygame.font.SysFont("consolas", 26, bold=True)
+        self.fonts["big"] = pygame.font.SysFont("consolas", 24, bold=True)
+        self.fonts["text"] = pygame.font.SysFont("consolas", 18)
+        self.fonts["small"] = pygame.font.SysFont("consolas", 15)
+        self.fonts["huge"] = pygame.font.SysFont("consolas", 64, bold=True)
         self.clock = pygame.time.Clock()
         self.closed = False
         self.paused = False
         self.message = ""
+        self.frame = 0
+        self.effects = WaveEffects()
+        self.grass = make_grass(env.height, env.width)
 
     def events(self):
         # handles quitting and the speed keys, returns the other events for the caller
@@ -58,65 +61,68 @@ class GameView:
             return (r, c)
         return None
 
-    def draw(self, enemies=None, shots=None, hover=None):
+    def draw(self, enemies=None, shots=None, hover=None, progress=0.0):
         if self.closed:
             return
         env = self.env
-        self.screen.fill(COLORS["empty"])
-        on_path = set(env.path)
+        screen = self.screen
+        self.frame += 1
+        screen.blit(self.grass, (0, 0))
+        draw_road(screen, env.path)
         for r in range(env.height):
             for c in range(env.width):
-                rect = (c * CELL, r * CELL, CELL, CELL)
-                color = COLORS["empty"]
                 if env.rocks[r, c]:
-                    color = COLORS["rock"]
+                    draw_rock(screen, c * CELL, r * CELL)
                 elif env.walls[r, c]:
-                    color = COLORS["wall"]
-                elif (r, c) in on_path:
-                    color = COLORS["path"]
-                pygame.draw.rect(self.screen, color, rect)
-                pygame.draw.rect(self.screen, COLORS["grid"], rect, 1)
-        self.draw_cell_mark(env.spawn, COLORS["spawn"], "S")
-        self.draw_cell_mark(env.base, COLORS["base"], "B")
+                    draw_wall(screen, c * CELL, r * CELL)
+        draw_portal(screen, center(env.spawn), self.frame)
+        draw_castle(screen, center(env.base), self.frame, self.effects.hurt > 0)
         if hover is not None:
+            glow = pygame.Surface((CELL, CELL), pygame.SRCALPHA)
+            glow.fill((90, 150, 255, 70))
             for cell in tower_area(hover, env.height, env.width):
-                rect = (cell[1] * CELL + 4, cell[0] * CELL + 4, CELL - 8, CELL - 8)
-                pygame.draw.rect(self.screen, COLORS["range"], rect, 1)
-        for tower in env.towers:
-            pygame.draw.circle(self.screen, COLORS["tower"], self.center(tower), CELL // 2 - 8)
-        if shots is not None:
+                screen.blit(glow, (cell[1] * CELL, cell[0] * CELL))
+
+        # the guns flash and the shots show in the first half of a tick
+        firing = shots is not None and progress < 0.5
+        shooting = set()
+        if firing:
             for tower, cell in shots:
-                pygame.draw.line(self.screen, COLORS["shot"], self.center(tower), self.center(cell), 2)
+                shooting.add(tower)
+        for tower in env.towers:
+            draw_tower(screen, center(tower), self.effects.gun_angle(tower), tower in shooting)
+        if firing:
+            for tower, cell in shots:
+                pygame.draw.line(screen, (255, 245, 170), center(tower), center(cell), 3)
         if enemies is not None:
             for enemy in enemies:
-                self.draw_enemy(enemy)
-        draw_panel(self.screen, self.font, env, self.message, env.width * CELL + 16, COLORS)
+                position = enemy_position(env.path, enemy, progress)
+                draw_enemy(screen, enemy.kind, position)
+                draw_health(screen, position, enemy.hp, enemy.max_hp)
+        self.effects.draw(screen, self.fonts["text"])
+
+        speed = f"speed {self.fps} ticks/s"
+        if self.paused:
+            speed += "   PAUSED"
+        draw_panel(screen, self.fonts, env, self.message, env.width * CELL, speed)
+        if env.done:
+            draw_end_banner(screen, self.fonts, env.width * CELL, env.height * CELL, env.won)
         pygame.display.flip()
 
-    def center(self, cell):
-        return (cell[1] * CELL + CELL // 2, cell[0] * CELL + CELL // 2)
-
-    def draw_cell_mark(self, cell, color, letter):
-        rect = (cell[1] * CELL + 6, cell[0] * CELL + 6, CELL - 12, CELL - 12)
-        pygame.draw.rect(self.screen, color, rect, border_radius=8)
-        text = self.big_font.render(letter, True, (20, 20, 20))
-        self.screen.blit(text, (cell[1] * CELL + CELL // 2 - 8, cell[0] * CELL + CELL // 2 - 14))
-
-    def draw_enemy(self, enemy):
-        x, y = self.center(self.env.path[enemy.step])
-        size = ENEMY_SIZES[enemy.kind]
-        pygame.draw.circle(self.screen, COLORS[enemy.kind], (x, y), size)
-        width = int(30 * max(enemy.hp, 0) / enemy.max_hp)
-        pygame.draw.rect(self.screen, (60, 220, 90), (x - 15, y - size - 8, width, 4))
+    def new_tick(self, enemies, shots):
+        self.effects.new_tick(self.env.path, self.env.base, enemies, shots)
 
     def on_tick(self, enemies, shots):
         # called by the wave every tick
-        self.draw(enemies, shots)
-        self.events()
-        while self.paused and not self.closed:
+        self.new_tick(enemies, shots)
+        for i in range(SUBSTEPS):
+            self.draw(enemies, shots, progress=i / SUBSTEPS)
             self.events()
-            self.clock.tick(20)
-        self.clock.tick(self.fps)
+            while self.paused and not self.closed:
+                self.draw(enemies, shots, progress=i / SUBSTEPS)
+                self.events()
+                self.clock.tick(20)
+            self.clock.tick(self.fps * SUBSTEPS)
 
     def wait(self, milliseconds):
         if not self.closed:
