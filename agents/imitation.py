@@ -12,8 +12,6 @@ import numpy as np
 import torch
 from torch.distributions import Categorical
 
-from agents.baselines import GreedyAgent
-
 
 def teacher_games(agent, env, teacher, games, student=None):
     # every (board, legal moves, teacher's move, return); the student plays if given
@@ -108,12 +106,12 @@ def learn_better_from_teacher(agent, env, teacher, games, rounds, fade_episodes)
             data[key].extend(more[key])
         print(f"DAgger round {i + 1}: {len(data['actions'])} moves", flush=True)
         copy_teacher(agent, data, epochs=10, value_coef=0.5)
-    agent.extra_loss = TeacherLoss(agent, data, 0.5, fade_episodes)
+    if fade_episodes > 0:
+        agent.extra_loss = TeacherLoss(agent, data, 0.5, fade_episodes)
 
 
-def start_from_teacher(agent, env, games, dagger_rounds, episodes):
+def start_from_teacher(agent, env, teacher, games, dagger_rounds, fade_episodes):
     if dagger_rounds > 0:
-        learn_better_from_teacher(agent, env, GreedyAgent(), games, dagger_rounds,
-                                  episodes // 2)
+        learn_better_from_teacher(agent, env, teacher, games, dagger_rounds, fade_episodes)
     else:
-        learn_from_teacher(agent, env, GreedyAgent(), games)
+        learn_from_teacher(agent, env, teacher, games)

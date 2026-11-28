@@ -38,6 +38,13 @@ def new_agent(kind, env, episodes, double_dqn=True, small_dqn=False):
     raise ValueError("unknown learning agent: " + kind)
 
 
+def load_teacher(env, path=None):
+    # the greedy agent, or the planner on top of a trained PPO model (expert iteration)
+    if path is None:
+        return GreedyAgent()
+    return load_agent("planner", env, path)
+
+
 def load_agent(kind, env, path=None):
     if kind == "random":
         return RandomAgent()
