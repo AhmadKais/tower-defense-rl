@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import random
+import time
 
 from agents.loading import load_agent
 from agents.training import evaluate
@@ -21,8 +22,17 @@ def save_result(key, result):
             results = json.load(f)
     results[key] = result
     os.makedirs("results", exist_ok=True)
-    with open(path, "w") as f:
+    # several evaluations can run at the same time: write a new file, then swap it in,
+    # so nobody ever reads a half written file
+    temp = path + "." + str(os.getpid())
+    with open(temp, "w") as f:
         json.dump(results, f, indent=2, sort_keys=True)
+    for attempt in range(50):
+        try:
+            os.replace(temp, path)
+            return
+        except PermissionError:  # Windows: someone is reading it right now
+            time.sleep(0.1)
 
 
 def main():
