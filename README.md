@@ -394,6 +394,19 @@ of 7b, which is free to move away from greedy at once, is better there (26%). So
 extra help is useful when the copy is poor (many different maps) and gets in the way
 when it is already good.
 
+**c) The planner on top of the DAgger agent:**
+
+| map | greedy | DAgger PPO | planner on 7b | **planner on DAgger PPO** |
+|---|---|---|---|---|
+| new random maps | 14%, score 91 | 19%, score 83 | 22%, score 108 | **32% ± 2 (33 / 30 / 34), score 120** |
+| open map | 17%, score 93 | 44%, score 144 | 41%, score 151 | **69% ± 2 (67 / 69 / 71), score 178** |
+| unseen map | 9% | 9%, score 80 | 13%, score 86 | **14% ± 1 (15 / 14 / 13), score 89** |
+
+This is our best hard mode agent: more than twice greedy's wins on new random maps,
+four times on the open map, and the three seeds are very close to each other. A better
+policy makes the look-ahead better too, because the planner only tries the moves the
+policy likes most.
+
 ### Does it really learn?
 
 `learning_check.py` tests the same agent before and after training, on the same games:
@@ -430,7 +443,7 @@ when it is already good.
    the greedy rule, even when the agent could see all the waves to come. Starting from
    a copy of greedy and then using RL did: 26% wins on the open map against 17%.
    With DAgger it also beats greedy on new random maps (19% against 14%), and with
-   the planner on top it beats greedy everywhere (22% on new random maps).
+   the planner on top it beats greedy everywhere (32% on new random maps).
 
 **Limits:** only 3 seeds, one board size, and DQN on random maps (and everything in
 hard mode) might need much longer training than we could run on a CPU.
