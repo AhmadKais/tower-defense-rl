@@ -6,7 +6,8 @@ import numpy as np
 
 from td import rules
 from td.coverage import coverage_grid
-from td.enemies import TYPE_NAMES, wave_mix
+from td.enemies import HP_GROWTH, RANDOM_WAVE_STRENGTH, TYPE_NAMES, WAVES
+from td.enemies import threat, wave_mix, wave_threat
 
 CHANNEL_NAMES = [
     "rocks", "walls", "towers", "spawn", "base", "path", "coverage", "distance",
@@ -37,3 +38,20 @@ def make_observation(env):
     for i in range(len(TYPE_NAMES)):
         obs[11 + i] = mix[TYPE_NAMES[i]] / 10.0
     return obs
+
+
+def future_threat(env):
+    # 3 extra grids, one per enemy type: how dangerous all the waves that are still
+    # to come are (with the extra health of later waves). Only used with see_waves,
+    # so the agent can get ready for the waves after the next one.
+    total = 0.0
+    for wave in WAVES:
+        total += wave_threat(wave)
+    total = total * RANDOM_WAVE_STRENGTH
+    grids = np.zeros((len(TYPE_NAMES), env.height, env.width), dtype=np.float32)
+    for index in range(env.wave, len(env.waves)):
+        growth = 1 + HP_GROWTH * index
+        for kind, count in env.waves[index]:
+            i = TYPE_NAMES.index(kind)
+            grids[i] += threat(kind) * count * growth / total
+    return grids

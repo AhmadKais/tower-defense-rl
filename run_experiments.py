@@ -36,6 +36,11 @@ EXPERIMENTS = {
                        "--random-waves"],
     "ppo_open_waves": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
                        "--random-waves"],
+    # 6. hard mode again, but the agent also sees all the waves still to come
+    "ppo_random_seen": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
+                        "--see-waves", "--extra-tests", "open", "unseen"],
+    "dqn_open_seen": ["--agent", "dqn", "--map", "open", "--episodes", "3000", "--see-waves"],
+    "ppo_open_seen": ["--agent", "ppo", "--map", "open", "--episodes", "3000", "--see-waves"],
     # 4. ablations on the open map
     "dqn_open_small": ["--agent", "dqn", "--map", "open", "--episodes", "3000",
                        "--small-dqn"],

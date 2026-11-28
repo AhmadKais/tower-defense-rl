@@ -14,7 +14,7 @@ import numpy as np
 import torch
 
 from agents.loading import LEARNERS, model_extension, new_agent
-from agents.training import evaluate, run_episode
+from agents.training import evaluate, print_progress, run_episode
 from td.env import TowerDefenseEnv
 from td.observation import CHANNEL_NAMES
 
@@ -35,25 +35,18 @@ def parse_args():
     parser.add_argument("--hide", nargs="*", default=[], choices=CHANNEL_NAMES,
                         help="observation grids to leave out (ablation)")
     parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
+    parser.add_argument("--see-waves", action="store_true",
+                        help="random waves, and the agent sees all the waves to come")
     parser.add_argument("--threads", type=int, default=None, help="cpu threads for torch")
     return parser.parse_args()
 
 
-def print_progress(log, agent, kind):
-    last = log[-50:]
-    score = 0.0
-    wins = 0
-    waves = 0
-    for episode, s, won, w in last:
-        score += s
-        wins += won
-        waves += w
-    n = len(last)
-    line = f"episode {len(log):5d} | score {score / n:6.1f} | wins {wins / n:4.0%}"
-    line += f" | waves {waves / n:3.1f}"
-    if kind == "approxq" or kind == "dqn":
-        line += f" | epsilon {agent.epsilon():.2f}"
-    print(line, flush=True)
+def make_env(map_name, seed, args):
+    hidden = []
+    for channel in args.hide:
+        hidden.append(CHANNEL_NAMES.index(channel))
+    return TowerDefenseEnv(map_name, seed=seed, hidden_channels=hidden,
+                           random_waves=args.random_waves, see_waves=args.see_waves)
 
 
 def main():
@@ -68,11 +61,9 @@ def main():
     if args.threads is not None:
         torch.set_num_threads(args.threads)
 
-    hidden = []
-    for channel in args.hide:
-        hidden.append(CHANNEL_NAMES.index(channel))
-    env = TowerDefenseEnv(args.map, seed=args.seed, hidden_channels=hidden,
-                          random_waves=args.random_waves)
+    if args.see_waves:
+        args.random_waves = True
+    env = make_env(args.map, args.seed, args)
     agent = new_agent(args.agent, env, args.episodes, double_dqn=not args.no_double,
                       small_dqn=args.small_dqn)
 
@@ -98,8 +89,7 @@ def main():
     test_map = args.test_map
     if test_map is None:
         test_map = args.map
-    test_env = TowerDefenseEnv(test_map, seed=1000, hidden_channels=hidden,
-                               random_waves=args.random_waves)
+    test_env = make_env(test_map, 1000, args)
     result = evaluate(test_env, agent, args.test_games)
     print(f"test on {test_map}: wins {result['win_rate']:.0%}, score {result['score']:.1f}, "
           f"waves {result['waves']:.1f}, lives {result['lives']:.1f}")
@@ -107,8 +97,7 @@ def main():
     result["episodes"] = args.episodes
     result["test_map"] = test_map
     for map_name in args.extra_tests:
-        extra_env = TowerDefenseEnv(map_name, seed=1000, hidden_channels=hidden,
-                                    random_waves=args.random_waves)
+        extra_env = make_env(map_name, 1000, args)
         extra = evaluate(extra_env, agent, args.test_games)
         print(f"test on {map_name}: wins {extra['win_rate']:.0%}, score {extra['score']:.1f}")
         result["on " + map_name] = extra

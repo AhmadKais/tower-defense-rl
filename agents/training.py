@@ -50,3 +50,20 @@ def evaluate(env, agent, games=100):
     for name in total:
         total[name] = total[name] / games
     return total
+
+
+def print_progress(log, agent, kind):
+    last = log[-50:]
+    score = 0.0
+    wins = 0
+    waves = 0
+    for episode, s, won, w in last:
+        score += s
+        wins += won
+        waves += w
+    n = len(last)
+    line = f"episode {len(log):5d} | score {score / n:6.1f} | wins {wins / n:4.0%}"
+    line += f" | waves {waves / n:3.1f}"
+    if kind == "approxq" or kind == "dqn":
+        line += f" | epsilon {agent.epsilon():.2f}"
+    print(line, flush=True)

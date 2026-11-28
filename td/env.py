@@ -14,18 +14,20 @@ import random
 import numpy as np
 
 from td import rules
-from td.enemies import WAVES, make_random_waves
+from td.enemies import TYPE_NAMES, WAVES, make_random_waves
 from td.grid import Grid
 from td.legal import START, WALL
 from td.maps import load_map
-from td.observation import N_CHANNELS, make_observation
+from td.observation import N_CHANNELS, future_threat, make_observation
 from td.wave import simulate_wave
 
 
 class TowerDefenseEnv(Grid):
-    def __init__(self, map_name="open", seed=None, hidden_channels=None, random_waves=False):
+    def __init__(self, map_name="open", seed=None, hidden_channels=None, random_waves=False,
+                 see_waves=False):
         self.map_name = map_name
         self.random_waves = random_waves  # a new mix of enemies every game
+        self.see_waves = see_waves        # 3 more grids: the danger of all waves to come
         self.hidden_channels = []
         if hidden_channels is not None:
             self.hidden_channels = list(hidden_channels)
@@ -36,6 +38,8 @@ class TowerDefenseEnv(Grid):
         self.n_actions = 2 * self.n_cells + 1
         self.start_action = 2 * self.n_cells
         self.n_channels = N_CHANNELS
+        if see_waves:
+            self.n_channels = N_CHANNELS + len(TYPE_NAMES)
         self.on_tick = None  # set by the game window to draw the waves
         self.version = 0     # goes up on every change, so agents can cache per state
         self.reset()
@@ -105,4 +109,6 @@ class TowerDefenseEnv(Grid):
         obs = make_observation(self)
         for channel in self.hidden_channels:  # for the ablation experiments
             obs[channel] = 0.0
+        if self.see_waves:
+            obs = np.concatenate([obs, future_threat(self)])
         return obs
