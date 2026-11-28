@@ -3,7 +3,7 @@
 A tower defense game written from scratch, where agents learn **where to build** walls
 and towers to stop waves of enemies, using only the reward of the game. Three
 model-free reinforcement learning methods and one model-based planner are compared
-with a hand written strategy and with human players:
+with a hand written strategy (and you can play it yourself):
 
 1. **Approximate Q-learning**: a linear model over features we designed
 2. **DQN**: a fully convolutional network that looks at the whole board
@@ -163,6 +163,11 @@ steps, ε from 1 to 0.05 over the first 60% of the training. PPO: learning rate 
   100 test games are 100 different maps.
 - Training length: 3,000 games on a fixed map, 10,000 on random maps (1,000 for
   approximate Q-learning, which stops improving long before).
+- **How much a result can move by chance:** with 100 test games a win rate has a
+  standard error of about 4 points (for win rates around 15 to 30%). So a difference of
+  less than about 10 points between two agents is not evidence of anything, and
+  we say so where it happens. The most important hard mode numbers were tested again on
+  300 games (standard error about 2.5 points).
 - Everything ran on a laptop CPU, 3 trainings at a time. One DQN run on random maps
   took about 6 hours, one PPO run about 35 minutes.
 
@@ -187,6 +192,11 @@ Both networks found a perfect defense on 2 of the 3 seeds (score 118: every enem
 killed, no life lost). The third DQN seed survived all the waves but lost lives (89),
 and the third PPO seed got stuck at the greedy level (52). Approximate Q-learning
 stays below greedy: a weighted sum of features cannot express "build a corridor".
+
+A fixed map with fixed waves is the same game every time, so a perfect score here means
+the agent found **one** perfect build and repeats it: memorizing, not adapting. That is
+why the next results change the map (result 2) and the enemies (results 6 to 9) in
+every game.
 
 ![open map](results/open_map.png)
 
