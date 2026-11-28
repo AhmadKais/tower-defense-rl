@@ -407,6 +407,44 @@ four times on the open map, and the three seeds are very close to each other. A 
 policy makes the look-ahead better too, because the planner only tries the moves the
 policy likes most.
 
+### 9. Two ideas that did not help
+
+**a) A shorter copy loss** (`--fade 0.1`: only in the first 10% of PPO training, not
+50%). The idea was to fix the open map, where the agent of 8b stayed at greedy's level.
+
+| agent | copy loss in 50% of training (8b) | in 10% of training |
+|---|---|---|
+| open map | 17% ± 1, score 94 | 24% ± 13 (39 / 17 / 17), score 107 |
+| random maps | 19% ± 2, score 83 | 17% ± 1 (16 / 18 / 17), score 82 |
+| same agent, on the open map | 44% ± 19, score 144 | 49% ± 13 (35 / 50 / 61), score 153 |
+| same agent, on the unseen map | 9% ± 2, score 80 | 9% ± 2 (8 / 11 / 9), score 78 |
+
+On the open map one seed got away from greedy (39%), the other two did not. Everything
+else is within the noise. The plain copy of 7b (26% on the open map) is still the best
+way to start from greedy when the copy is already perfect.
+
+**b) Expert iteration: learn from the planner instead of from greedy**
+(`--imitate 400 --dagger 2 --teacher <model>`). This is the AlphaZero loop: the agent
+copies the planner of 8c (which wins 32%), PPO trains it further, and the planner on
+top of the new agent should be stronger again.
+
+| agent | new random maps | open map | unseen map |
+|---|---|---|---|
+| copy of the planner, before PPO | 16% ± 2, score 76 | – | – |
+| after PPO training | 17% ± 1 (18 / 17 / 17), score 77 | 30% ± 6, score 119 | 5% ± 5, score 27 |
+| planner on top of it | 30% ± 2 (32 / 29 / 29), score 112 | 67% ± 1, score 176 | 6% ± 5 (7 / 11 / 1), score 55 |
+| for comparison: planner on 8b | **32% ± 2, score 120** | **69% ± 2, score 178** | **14% ± 1, score 89** |
+
+One round of the loop did not make things better. Copying the planner is better than
+copying greedy (16% against 10% right after copying), but the copy reaches only half of
+the planner's 32%: the planner looks ahead in the game and a network without
+look-ahead cannot fully copy that from 400 games. PPO then hardly improved it, and on
+the unseen map it got much worse. Our guess is that a copy of a strong but noisy
+teacher made from few games over-fits to the random maps it saw. AlphaZero runs the
+loop for many rounds with millions of games; with our budget one round was not enough.
+
+The best agent stays **the planner on top of the DAgger PPO agent (8c)**.
+
 ### Does it really learn?
 
 `learning_check.py` tests the same agent before and after training, on the same games:
@@ -444,6 +482,8 @@ policy likes most.
    a copy of greedy and then using RL did: 26% wins on the open map against 17%.
    With DAgger it also beats greedy on new random maps (19% against 14%), and with
    the planner on top it beats greedy everywhere (32% on new random maps).
+7. Not every good idea helped: a shorter copy loss and one round of expert iteration
+   (copying the planner) did not beat that agent with our training budget.
 
 **Limits:** only 3 seeds, one board size, and DQN on random maps (and everything in
 hard mode) might need much longer training than we could run on a CPU.
