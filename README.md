@@ -269,6 +269,40 @@ with the real rules checks them. It only works because we have a perfect simulat
 our own game. The planner is never used for training here; using its better moves as
 training targets for PPO (like AlphaZero does) is a natural next step.
 
+### 6. Hard mode: random waves
+
+With `--random-waves` every game gets a new mix of enemies (see the game section),
+so the agent cannot learn one build by heart. 100 test games, 3 seeds:
+
+| agent | open map wins | open map score | random maps wins | random maps score |
+|---|---|---|---|---|
+| greedy | **17%** | **93** | **14%** | **91** |
+| DQN (3,000 games, open) | 10% ± 8 (8 / 19 / 3) | 80 | – | – |
+| PPO (3,000 games, open) | 2% ± 3 (0 / 0 / 6) | 27 | – | – |
+| PPO (10,000 games, random maps) | 2% ± 1 | 38 | 5% ± 2 (3 / 6 / 5) | 46 |
+| planner (that PPO + look-ahead) | 11% ± 8 (5 / 20 / 9) | 60 | 10% ± 3 (7 / 12 / 10) | 68 |
+
+This is a negative result, and we report it as one. With fixed waves PPO and DQN
+win every game on the open map; with random waves none of them beats the simple
+greedy rule on average. Only one DQN seed (19%) and one planner seed (20% on the open
+map) did slightly better than greedy. The PPO trained on random maps and random waves
+won 0% on the unseen map.
+
+Why we think it happens:
+
+- With fixed waves there is one right answer per map and the networks find it.
+  With random waves the best build depends on the enemies, the reward is much
+  noisier, and the same training budget is not enough.
+- The agent only sees the next wave in its input. A good build has to be ready for
+  waves it cannot see yet, which is what greedy's "cover as much path as possible"
+  rule does well.
+- The look-ahead helps (PPO 5% → planner 10% on random maps), but the planner
+  simulates with the waves of the real game it is playing, so it only checks moves
+  that the weaker PPO policy suggested.
+
+Longer training, the whole list of waves in the input, or training PPO on the
+planner's moves are the obvious next steps.
+
 ### Does it really learn?
 
 `learning_check.py` tests the same agent before and after training, on the same games:
@@ -301,9 +335,11 @@ training targets for PPO (like AlphaZero does) is a natural next step.
    useful than letting a network learn from the raw board.
 5. Learning and planning work best together: PPO alone wins 51% of new maps, PPO plus
    a short look-ahead with the game rules wins 79%.
+6. When the enemies change every game (hard mode), our agents did not beat the
+   greedy rule. Learning a fixed situation is much easier than learning to adapt.
 
-**Limits:** only 3 seeds, one board size, and DQN on random maps might need much
-longer training than we could run on a CPU.
+**Limits:** only 3 seeds, one board size, and DQN on random maps (and everything in
+hard mode) might need much longer training than we could run on a CPU.
 
 ## Project structure
 
