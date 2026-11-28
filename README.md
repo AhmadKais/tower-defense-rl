@@ -74,7 +74,11 @@ python human_play.py --map open --coach models/experiments/ppo_random_seed0.pt
 ```
 
 Hard mode, a new random mix of enemies every game: add `--random-waves` to any of
-these commands.
+these commands. The best hard mode agent first copies greedy, then trains with PPO:
+
+```
+python train.py --agent ppo --map open --episodes 3000 --see-waves --imitate 1000
+```
 
 Train and test:
 
@@ -303,6 +307,48 @@ Why we think it happens:
 Longer training, the whole list of waves in the input, or training PPO on the
 planner's moves are the obvious next steps.
 
+### 7. Making hard mode learnable
+
+We tried two changes, each with the same training budget as in result 6.
+
+**a) Show the agent all the waves to come** (`--see-waves`). Three more input grids
+give the danger of all remaining waves, one per enemy type, with the extra health of
+later waves included. Before, the agent only saw the next wave.
+
+| agent | only the next wave | all the waves to come |
+|---|---|---|
+| PPO, open map | 2% ± 3, score 27 | 4% ± 3 (6 / 6 / 0), score 42 |
+| DQN, open map | 10% ± 8, score 80 | 3% ± 1 (3 / 4 / 3), score 41 |
+| PPO, random maps | 5% ± 2, score 46 | 7% ± 5 (4 / 13 / 4), score 47 |
+| same PPO, tested on the open map | 2% ± 1, score 38 | 13% ± 10 (13 / 23 / 4), score 73 |
+
+PPO improved a little, DQN got worse, and nothing beat greedy. More information alone
+is not enough: the agent still has to find a decent defense from random moves, and with
+waves that change every game the reward is too noisy for that.
+
+**b) Learn from a teacher first** (`--see-waves --imitate 1000`, `agents/imitation.py`).
+The greedy agent plays 1000 games and the PPO actor is trained to pick the same moves
+(behaviour cloning, like AlphaGo first learned from human games). Then normal PPO
+training goes on from there.
+
+| agent | greedy | PPO right after copying | after PPO training |
+|---|---|---|---|
+| open map, 3000 games | 17%, score 93 | 17%, score 93 | **26% ± 3 (26 / 23 / 28), score 115** |
+| random maps, 10000 games | 14%, score 91 | 7% ± 1, score 68 | 10% ± 2 (12 / 8 / 9), score 75 |
+| same agent, tested on the open map | 17%, score 93 | – | **29% ± 2 (29 / 28 / 31), score 126** |
+| same agent, tested on the unseen map | 9% | – | 6% ± 3 (3 / 9 / 6), score 59 |
+
+On the open map the copy plays exactly like greedy, and reinforcement learning then
+improves it with every seed, to 26% wins: **the first agent that beats greedy in hard
+mode**. The agent trained on random maps also beats greedy on the open map (29%), but
+not on new random maps: copying greedy across many different maps is harder (only 7%
+right after copying, against greedy's 14%), and 10000 games of PPO raise that to 10%,
+not above greedy.
+
+So the teacher gives PPO a good starting point, and RL makes it better than its
+teacher where the copy was good. This is the full AlphaGo recipe: first imitation,
+then reinforcement learning (and in result 5, search on top).
+
 ### Does it really learn?
 
 `learning_check.py` tests the same agent before and after training, on the same games:
@@ -335,8 +381,9 @@ planner's moves are the obvious next steps.
    useful than letting a network learn from the raw board.
 5. Learning and planning work best together: PPO alone wins 51% of new maps, PPO plus
    a short look-ahead with the game rules wins 79%.
-6. When the enemies change every game (hard mode), our agents did not beat the
-   greedy rule. Learning a fixed situation is much easier than learning to adapt.
+6. When the enemies change every game (hard mode), learning from scratch did not beat
+   the greedy rule, even when the agent could see all the waves to come. Starting from
+   a copy of greedy and then using RL did: 26% wins on the open map against 17%.
 
 **Limits:** only 3 seeds, one board size, and DQN on random maps (and everything in
 hard mode) might need much longer training than we could run on a CPU.
@@ -367,6 +414,7 @@ agents/
   replay_buffer.py, dqn.py                DQN
   ppo.py, ppo_math.py   PPO and its formulas (GAE, clipped loss)
   planner.py         the planner: look-ahead in copies of the game
+  imitation.py       copy the greedy agent before RL (behaviour cloning)
   scores.py          how much an agent likes each action (overlay, coach, planner)
   training.py        the play, train and evaluate loops
   loading.py         create, save and load agents
@@ -393,9 +441,9 @@ results/             charts, heat maps, gifs, and the results of every run
 python -m unittest -v
 ```
 
-27 tests: paths, legal placements, waves, observations, the agents, the action
-scores, the planner (it must not change the real game), and a test that approximate
-Q-learning really improves with training.
+33 tests: paths, legal placements, waves, random waves, observations, the agents,
+the action scores, the planner (it must not change the real game), copying a teacher,
+and a test that approximate Q-learning really improves with training.
 
 ## References
 

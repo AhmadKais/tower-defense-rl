@@ -1,0 +1,9 @@
+{
+  "win_rate": 0.04,
+  "score": 43.59,
+  "waves": 4.43,
+  "lives": 0.23,
+  "seed": 1,
+  "episodes": 3000,
+  "test_map": "open"
+}
