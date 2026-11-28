@@ -349,6 +349,51 @@ So the teacher gives PPO a good starting point, and RL makes it better than its
 teacher where the copy was good. This is the full AlphaGo recipe: first imitation,
 then reinforcement learning (and in result 5, search on top).
 
+### 8. Better copying, and the planner on top
+
+**a) The planner on top of the agent from 7b.** No new training, only the look-ahead
+of result 5 (`evaluate.py --agent planner --see-waves`):
+
+| map | greedy | PPO from 7b | **PPO from 7b + planner** |
+|---|---|---|---|
+| new random maps | 14%, score 91 | 10% ± 2, score 75 | **22% ± 4 (26 / 18 / 22), score 108** |
+| open map | 17%, score 93 | 29% ± 2, score 126 | **41% ± 11 (54 / 33 / 37), score 151** |
+| unseen map | 9% | 6% ± 3, score 59 | **13% ± 2 (12 / 16 / 12), score 86** |
+
+Every seed beats greedy on every map. This is our best hard mode agent.
+
+**b) Copying better** (`--imitate 1000 --dagger 3`). Three changes to 7b, together:
+
+- *DAgger*: after the first copy the student plays 500 games, 3 times, and the teacher
+  says what it would do on every board the student reaches. Plain copying only sees
+  boards from the teacher's own games; one mistake and the student is somewhere it
+  has never seen.
+- The critic also learns the value of each board while copying, so PPO does not start
+  with a random critic.
+- A copying loss stays in the PPO loss and fades to 0 over the first half of training,
+  so the first PPO updates cannot throw the copy away.
+
+| agent | after copying | after PPO training |
+|---|---|---|
+| random maps, 7b (plain copy) | 7% ± 1, score 68 | 10% ± 2, score 75 |
+| random maps, DAgger | 10% ± 3, score 70 | **19% ± 2 (20 / 17 / 19), score 83** |
+| same agent, on the open map | – | **44% ± 19 (33 / 33 / 66), score 144** |
+| same agent, on the unseen map | – | 9% ± 2 (7 / 11 / 9), score 80 |
+| open map, 7b (plain copy) | 17%, score 93 | 26% ± 3, score 115 |
+| open map, DAgger | 17%, score 93 | 17% ± 1 (18 / 17 / 17), score 94 |
+
+On random maps this is the first agent that beats greedy without any look-ahead
+(19% against 14% wins), with every seed, and on the open map it wins 44%. It ties
+greedy on the unseen map, and its average score (83) is still below greedy's (91):
+it wins more often but loses some games badly.
+
+On the open map alone it did not work: all three seeds stayed exactly at greedy's
+level. There the copy is already perfect, the copying loss holds PPO close to it for
+1500 games, and by then the policy is too sure of itself to explore. The plain copy
+of 7b, which is free to move away from greedy at once, is better there (26%). So the
+extra help is useful when the copy is poor (many different maps) and gets in the way
+when it is already good.
+
 ### Does it really learn?
 
 `learning_check.py` tests the same agent before and after training, on the same games:
@@ -384,6 +429,8 @@ then reinforcement learning (and in result 5, search on top).
 6. When the enemies change every game (hard mode), learning from scratch did not beat
    the greedy rule, even when the agent could see all the waves to come. Starting from
    a copy of greedy and then using RL did: 26% wins on the open map against 17%.
+   With DAgger it also beats greedy on new random maps (19% against 14%), and with
+   the planner on top it beats greedy everywhere (22% on new random maps).
 
 **Limits:** only 3 seeds, one board size, and DQN on random maps (and everything in
 hard mode) might need much longer training than we could run on a CPU.
