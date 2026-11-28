@@ -4,6 +4,7 @@
 import unittest
 
 from agents.baselines import GreedyAgent
+from agents.imitation import copy_teacher, teacher_games
 from agents.planner import PlannerAgent
 from agents.ppo import PPOAgent
 from agents.scores import action_scores, best_actions
@@ -45,6 +46,17 @@ class TestPlanner(unittest.TestCase):
         # the planner plays in copies, the real game must not change
         self.assertEqual(env.version, version)
         self.assertEqual(env.wave, 0)
+
+
+class TestImitation(unittest.TestCase):
+    def test_copies_the_teacher(self):
+        env = TowerDefenseEnv(SMALL)
+        shape = (env.n_channels, env.height, env.width)
+        student = PPOAgent(shape, env.n_actions)
+        observations, masks, actions = teacher_games(env, GreedyAgent(), 2)
+        copy_teacher(student, observations, masks, actions, epochs=300)
+        obs = env.reset()
+        self.assertEqual(student.act(env, obs, greedy=True), GreedyAgent().act(env, obs))
 
 
 if __name__ == "__main__":

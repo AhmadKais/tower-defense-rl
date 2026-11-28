@@ -41,6 +41,11 @@ EXPERIMENTS = {
                         "--see-waves", "--extra-tests", "open", "unseen"],
     "dqn_open_seen": ["--agent", "dqn", "--map", "open", "--episodes", "3000", "--see-waves"],
     "ppo_open_seen": ["--agent", "ppo", "--map", "open", "--episodes", "3000", "--see-waves"],
+    # 7. the same, but PPO first copies the greedy agent (1000 games), then RL goes on
+    "ppo_random_teacher": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
+                           "--see-waves", "--imitate", "1000", "--extra-tests", "open", "unseen"],
+    "ppo_open_teacher": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
+                         "--see-waves", "--imitate", "1000"],
     # 4. ablations on the open map
     "dqn_open_small": ["--agent", "dqn", "--map", "open", "--episodes", "3000",
                        "--small-dqn"],

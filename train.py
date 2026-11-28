@@ -13,6 +13,8 @@ import random
 import numpy as np
 import torch
 
+from agents.baselines import GreedyAgent
+from agents.imitation import learn_from_teacher
 from agents.loading import LEARNERS, model_extension, new_agent
 from agents.training import evaluate, print_progress, run_episode
 from td.env import TowerDefenseEnv
@@ -37,6 +39,8 @@ def parse_args():
     parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--see-waves", action="store_true",
                         help="random waves, and the agent sees all the waves to come")
+    parser.add_argument("--imitate", type=int, default=0,
+                        help="PPO first copies the greedy agent in this many games")
     parser.add_argument("--threads", type=int, default=None, help="cpu threads for torch")
     return parser.parse_args()
 
@@ -66,6 +70,14 @@ def main():
     env = make_env(args.map, args.seed, args)
     agent = new_agent(args.agent, env, args.episodes, double_dqn=not args.no_double,
                       small_dqn=args.small_dqn)
+    test_map = args.test_map  # random maps are tested on other maps than in training
+    if test_map is None:
+        test_map = args.map
+    copied = None
+    if args.imitate > 0:
+        learn_from_teacher(agent, env, GreedyAgent(), args.imitate)
+        copied = evaluate(make_env(test_map, 1000, args), agent, args.test_games)
+        print(f"after copying the teacher: wins {copied['win_rate']:.0%}", flush=True)
 
     log = []
     for episode in range(1, args.episodes + 1):
@@ -85,10 +97,6 @@ def main():
         for row in log:
             writer.writerow(row)
 
-    # random maps are tested on other random maps than the ones it trained on
-    test_map = args.test_map
-    if test_map is None:
-        test_map = args.map
     test_env = make_env(test_map, 1000, args)
     result = evaluate(test_env, agent, args.test_games)
     print(f"test on {test_map}: wins {result['win_rate']:.0%}, score {result['score']:.1f}, "
@@ -96,6 +104,8 @@ def main():
     result["seed"] = args.seed
     result["episodes"] = args.episodes
     result["test_map"] = test_map
+    if copied is not None:
+        result["after copying"] = copied
     for map_name in args.extra_tests:
         extra_env = make_env(map_name, 1000, args)
         extra = evaluate(extra_env, agent, args.test_games)
