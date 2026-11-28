@@ -46,6 +46,12 @@ EXPERIMENTS = {
                            "--see-waves", "--imitate", "1000", "--extra-tests", "open", "unseen"],
     "ppo_open_teacher": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
                          "--see-waves", "--imitate", "1000"],
+    # 8. better copying: 3 DAgger rounds, the critic learns too, a fading copy loss
+    "ppo_random_dagger": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
+                          "--see-waves", "--imitate", "1000", "--dagger", "3",
+                          "--extra-tests", "open", "unseen"],
+    "ppo_open_dagger": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
+                        "--see-waves", "--imitate", "1000", "--dagger", "3"],
     # 4. ablations on the open map
     "dqn_open_small": ["--agent", "dqn", "--map", "open", "--episodes", "3000",
                        "--small-dqn"],

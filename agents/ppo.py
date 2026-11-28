@@ -8,7 +8,7 @@ import torch
 import torch.nn as nn
 from torch.distributions import Categorical
 
-from agents.networks import ActorCritic
+from agents.networks import ActorCritic, pick_device
 from agents.ppo_math import compute_advantages, ppo_loss
 
 
@@ -16,9 +16,7 @@ class PPOAgent:
     def __init__(self, obs_shape, n_actions, lr=3e-4, gamma=0.99, lam=0.95, clip=0.2,
                  epochs=4, batch_size=128, rollout_steps=1024, entropy_coef=0.01,
                  value_coef=0.5, reward_scale=0.1):
-        self.device = torch.device("cpu")
-        if torch.cuda.is_available():
-            self.device = torch.device("cuda")
+        self.device = pick_device()
         self.gamma = gamma
         self.lam = lam
         self.clip = clip
@@ -30,6 +28,7 @@ class PPOAgent:
         self.reward_scale = reward_scale
         self.episodes = 0
         self.net = ActorCritic(obs_shape[0]).to(self.device)
+        self.extra_loss = None  # imitation.py uses it to keep copying a teacher
         self.optimizer = torch.optim.Adam(self.net.parameters(), lr=lr)
         self.clear()
 
@@ -103,6 +102,8 @@ class PPOAgent:
                 loss = ppo_loss(self.net, obs[idx], masks[idx], actions[idx],
                                 old_log_probs[idx], advantages[idx], returns[idx],
                                 self.clip, self.value_coef, self.entropy_coef)
+                if self.extra_loss is not None:
+                    loss = loss + self.extra_loss()
                 self.optimizer.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(self.net.parameters(), 0.5)

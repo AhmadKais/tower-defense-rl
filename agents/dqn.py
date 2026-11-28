@@ -8,7 +8,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from agents.networks import QNetwork
+from agents.networks import QNetwork, pick_device
 from agents.replay_buffer import ReplayBuffer
 
 
@@ -18,9 +18,7 @@ class DQNAgent:
                  buffer_size=20000, warmup=1000, train_every=1, target_every=500,
                  eps_start=1.0, eps_end=0.05, eps_episodes=1000, reward_scale=0.1,
                  double_dqn=True, width=64):
-        self.device = torch.device("cpu")
-        if torch.cuda.is_available():
-            self.device = torch.device("cuda")
+        self.device = pick_device()
         self.gamma = gamma
         self.batch_size = batch_size
         self.warmup = warmup

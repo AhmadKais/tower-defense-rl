@@ -13,8 +13,7 @@ import random
 import numpy as np
 import torch
 
-from agents.baselines import GreedyAgent
-from agents.imitation import learn_from_teacher
+from agents.imitation import start_from_teacher
 from agents.loading import LEARNERS, model_extension, new_agent
 from agents.training import evaluate, print_progress, run_episode
 from td.env import TowerDefenseEnv
@@ -41,6 +40,8 @@ def parse_args():
                         help="random waves, and the agent sees all the waves to come")
     parser.add_argument("--imitate", type=int, default=0,
                         help="PPO first copies the greedy agent in this many games")
+    parser.add_argument("--dagger", type=int, default=0,
+                        help="with --imitate: DAgger rounds, critic and a fading copy loss")
     parser.add_argument("--threads", type=int, default=None, help="cpu threads for torch")
     return parser.parse_args()
 
@@ -75,9 +76,8 @@ def main():
         test_map = args.map
     copied = None
     if args.imitate > 0:
-        learn_from_teacher(agent, env, GreedyAgent(), args.imitate)
+        start_from_teacher(agent, env, args.imitate, args.dagger, args.episodes)
         copied = evaluate(make_env(test_map, 1000, args), agent, args.test_games)
-        print(f"after copying the teacher: wins {copied['win_rate']:.0%}", flush=True)
 
     log = []
     for episode in range(1, args.episodes + 1):

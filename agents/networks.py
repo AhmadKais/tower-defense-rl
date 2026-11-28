@@ -60,3 +60,10 @@ class ActorCritic(nn.Module):
         features, summary = self.trunk(x)
         logits = all_actions(self.cells(features), self.start(summary))
         return logits, self.value(summary).squeeze(1)
+
+
+def pick_device():
+    # the graphics card if there is one, otherwise the processor
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    return torch.device("cpu")
