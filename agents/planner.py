@@ -7,17 +7,39 @@
 # The base agent learned without knowing the rules (model-free). The planner uses the
 # real rules of the game to look ahead (model-based), so it can fix the base agent's
 # mistakes, at the price of playing many games in its head for every move.
+#
+# With random waves the planner must not know the future: only the next wave is shown
+# to the player. So in the copies, the waves after the next one are drawn again at
+# random (one new draw per move, the same for every action it tries).
 
 import copy
+import random
 
 from agents.scores import best_actions, raw_scores
+from td.enemies import make_random_waves
 
 
 class PlannerAgent:
-    def __init__(self, base, base_kind="ppo", candidates=3):
+    def __init__(self, base, base_kind="ppo", candidates=3, seed="planner"):
         self.base = base
         self.base_kind = base_kind
         self.candidates = candidates
+        # a text seed: a number could be the same as the game's seed, and then the
+        # planner would "draw" exactly the real waves
+        self.rng = random.Random(seed)
+
+    def imagine_waves(self, env):
+        # the waves the planner may use: the real ones up to the next wave, then new ones
+        if not env.random_waves:
+            return env.waves  # the fixed waves are part of the rules, always the same
+        new_waves = make_random_waves(self.rng)
+        waves = []
+        for i in range(len(env.waves)):
+            if i <= env.wave:
+                waves.append(env.waves[i])
+            else:
+                waves.append(new_waves[i])
+        return waves
 
     def copy_game(self, env):
         # the drawing function can't be copied, so it is taken off while copying
@@ -42,8 +64,10 @@ class PlannerAgent:
         legal = env.legal_actions()
         best_action = None
         best_total = None
+        waves = self.imagine_waves(env)
         for action in best_actions(scores, legal, self.candidates):
             game = self.copy_game(env)
+            game.waves = waves
             obs_after, reward, done, info = game.step(action)
             total = reward + self.finish_game(game)
             if best_total is None or total > best_total:

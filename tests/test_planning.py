@@ -17,6 +17,17 @@ S....B
 """
 
 
+class WatchedPlanner(PlannerAgent):
+    # remembers the waves of every game it plays in its head
+    def __init__(self, base, candidates):
+        PlannerAgent.__init__(self, base, candidates=candidates)
+        self.seen = []
+
+    def finish_game(self, game):
+        self.seen.append(list(game.waves))
+        return 0.0
+
+
 class TestScores(unittest.TestCase):
     def test_best_action_gets_one_and_illegal_ones_zero(self):
         env = TowerDefenseEnv("open")
@@ -46,6 +57,21 @@ class TestPlanner(unittest.TestCase):
         # the planner plays in copies, the real game must not change
         self.assertEqual(env.version, version)
         self.assertEqual(env.wave, 0)
+
+    def test_planner_does_not_know_the_future_waves(self):
+        env = TowerDefenseEnv(SMALL, seed=0, random_waves=True)
+        shape = (env.n_channels, env.height, env.width)
+        planner = WatchedPlanner(PPOAgent(shape, env.n_actions), candidates=2)
+        planner.act(env, env.get_observation())
+        self.assertEqual(len(planner.seen), 2)
+        for waves in planner.seen:
+            self.assertEqual(waves[0], env.waves[0])        # the next wave is shown
+            self.assertNotEqual(waves[1:], env.waves[1:])   # the rest is drawn again
+
+    def test_fixed_waves_are_kept(self):
+        env = TowerDefenseEnv(SMALL)
+        planner = PlannerAgent(None)
+        self.assertEqual(planner.imagine_waves(env), env.waves)
 
 
 class TestImitation(unittest.TestCase):
