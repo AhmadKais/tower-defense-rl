@@ -769,7 +769,9 @@ models/experiments/  the trained model of every run
 results/             charts, heat maps, gifs, and the results of every run
 ```
 
-Every Python file is at most 120 lines.
+Every Python file is at most 120 lines. To learn the code, follow
+[STUDY_PLAN.md](STUDY_PLAN.md): the files in the order to read them, with questions
+to check yourself.
 
 ## Team
 
