@@ -74,10 +74,12 @@ python human_play.py --map open --coach models/experiments/ppo_random_seed0.pt
 ```
 
 Hard mode, a new random mix of enemies every game: add `--random-waves` to any of
-these commands. The best hard mode agent first copies greedy, then trains with PPO:
+these commands. The best hard mode agent (result 8c) first copies greedy with DAgger,
+then trains with PPO, and plays with the planner on top:
 
 ```
-python train.py --agent ppo --map open --episodes 3000 --see-waves --imitate 1000
+python train.py --agent ppo --map random --episodes 10000 --see-waves --imitate 1000 --dagger 3 --name my_agent
+python evaluate.py --agent planner --model models/my_agent.pt --maps random open unseen --see-waves
 ```
 
 Train and test:
@@ -294,13 +296,13 @@ so the agent cannot learn one build by heart. 100 test games, 3 seeds:
 | DQN (3,000 games, open) | 10% ± 8 (8 / 19 / 3) | 80 | – | – |
 | PPO (3,000 games, open) | 2% ± 3 (0 / 0 / 6) | 27 | – | – |
 | PPO (10,000 games, random maps) | 2% ± 1 | 38 | 5% ± 2 (3 / 6 / 5) | 46 |
-| planner (that PPO + look-ahead) | 11% ± 8 (5 / 20 / 9) | 60 | 10% ± 3 (7 / 12 / 10) | 68 |
+| planner (that PPO + look-ahead) | 9% ± 5 (5 / 14 / 9) | 56 | 10% ± 5 (6 / 16 / 9) | 64 |
 
 This is a negative result, and we report it as one. With fixed waves PPO and DQN
 win every game on the open map; with random waves none of them beats the simple
-greedy rule on average. Only one DQN seed (19%) and one planner seed (20% on the open
-map) did slightly better than greedy. The PPO trained on random maps and random waves
-won 0% on the unseen map.
+greedy rule on average. The best single seeds (DQN 19%, planner 16%) are within the
+noise of greedy. The PPO trained on random maps and random waves won 0% on the
+unseen map.
 
 Why we think it happens:
 
@@ -310,9 +312,9 @@ Why we think it happens:
 - The agent only sees the next wave in its input. A good build has to be ready for
   waves it cannot see yet, which is what greedy's "cover as much path as possible"
   rule does well.
-- The look-ahead helps (PPO 5% → planner 10% on random maps), but the planner
-  simulates with the waves of the real game it is playing, so it only checks moves
-  that the weaker PPO policy suggested.
+- The look-ahead helps a little (PPO 5% → planner 10% on random maps), but it only
+  checks the moves that the weak PPO policy suggests, and it does not know the waves
+  after the next one either (it imagines new random ones, see 8c).
 
 Longer training, the whole list of waves in the input, or training PPO on the
 planner's moves are the obvious next steps.
@@ -350,7 +352,8 @@ training goes on from there.
 
 On the open map the copy plays exactly like greedy, and reinforcement learning then
 improves it with every seed, to 26% wins: **the first agent that beats greedy in hard
-mode**. The agent trained on random maps also beats greedy on the open map (29%), but
+mode** (greedy wins 16% of the open map in a longer test of 300 games, and every seed
+is above that). The agent trained on random maps also beats greedy on the open map (29%), but
 not on new random maps: copying greedy across many different maps is harder (only 7%
 right after copying, against greedy's 14%), and 10000 games of PPO raise that to 10%,
 not above greedy.
@@ -366,11 +369,12 @@ of result 5 (`evaluate.py --agent planner --see-waves`):
 
 | map | greedy | PPO from 7b | **PPO from 7b + planner** |
 |---|---|---|---|
-| new random maps | 14%, score 91 | 10% ± 2, score 75 | **22% ± 4 (26 / 18 / 22), score 108** |
-| open map | 17%, score 93 | 29% ± 2, score 126 | **41% ± 11 (54 / 33 / 37), score 151** |
-| unseen map | 9% | 6% ± 3, score 59 | **13% ± 2 (12 / 16 / 12), score 86** |
+| new random maps | 14%, score 91 | 10% ± 2, score 75 | 18% ± 6 (25 / 14 / 16), score 97 |
+| open map | 17%, score 93 | 29% ± 2, score 126 | **37% ± 8 (46 / 31 / 34), score 142** |
+| unseen map | 9% | 6% ± 3, score 59 | 10% ± 2 (9 / 12 / 10), score 72 |
 
-Every seed beats greedy on every map. This is our best hard mode agent.
+The look-ahead clearly helps on the open map (29% → 37%). On new random maps and on
+the unseen map it is within the noise of greedy.
 
 **b) Copying better** (`--imitate 1000 --dagger 3`). Three changes to 7b, together:
 
@@ -392,10 +396,12 @@ Every seed beats greedy on every map. This is our best hard mode agent.
 | open map, 7b (plain copy) | 17%, score 93 | 26% ± 3, score 115 |
 | open map, DAgger | 17%, score 93 | 17% ± 1 (18 / 17 / 17), score 94 |
 
-On random maps this is the first agent that beats greedy without any look-ahead
-(19% against 14% wins), with every seed, and on the open map it wins 44%. It ties
-greedy on the unseen map, and its average score (83) is still below greedy's (91):
-it wins more often but loses some games badly.
+Copying is a little better with DAgger (10% instead of 7% right after copying) and after
+PPO training the agent wins 19% of new random maps against greedy's 14%. That looked
+like a win over greedy, so we tested it again on 300 games: **19% ± 2 against 16%
+for greedy, with a lower score (82 against 90)**. That is a tie, not a win. On the
+open map it wins 44% (greedy 16%), but one seed (66%) carries most of it. It ties
+greedy on the unseen map (8% against 9% on 300 games).
 
 On the open map alone it did not work: all three seeds stayed exactly at greedy's
 level. There the copy is already perfect, the copying loss holds PPO close to it for
@@ -404,18 +410,37 @@ of 7b, which is free to move away from greedy at once, is better there (26%). So
 extra help is useful when the copy is poor (many different maps) and gets in the way
 when it is already good.
 
-**c) The planner on top of the DAgger agent:**
+**c) The planner on top of the DAgger agent.** This is our headline hard mode result,
+so it was tested on **300 games** per map and seed, and greedy and the DAgger agent
+alone on the same 300 games:
 
-| map | greedy | DAgger PPO | planner on 7b | **planner on DAgger PPO** |
-|---|---|---|---|---|
-| new random maps | 14%, score 91 | 19%, score 83 | 22%, score 108 | **32% ± 2 (33 / 30 / 34), score 120** |
-| open map | 17%, score 93 | 44%, score 144 | 41%, score 151 | **69% ± 2 (67 / 69 / 71), score 178** |
-| unseen map | 9% | 9%, score 80 | 13%, score 86 | **14% ± 1 (15 / 14 / 13), score 89** |
+| map | greedy | DAgger PPO | **planner on DAgger PPO** |
+|---|---|---|---|
+| new random maps | 16%, score 90 | 19% ± 2 (19 / 16 / 21), score 82 | **30% ± 1 (31 / 29 / 29), score 109** |
+| open map | 16%, score 96 | 44% ± 19 (35 / 31 / 66), score 145 | **61% ± 4 (60 / 57 / 65), score 170** |
+| unseen map | 9%, score 79 | 8% ± 1 (7 / 9 / 8), score 77 | 10% ± 0 (10 / 10 / 10), score 74 |
 
-This is our best hard mode agent: more than twice greedy's wins on new random maps,
-four times on the open map, and the three seeds are very close to each other. A better
-policy makes the look-ahead better too, because the planner only tries the moves the
-policy likes most.
+The planner nearly doubles greedy's wins on new random maps and almost quadruples
+them on the open map, with every seed, well beyond the noise (about 2.5 points at 300
+games). A better policy makes the look-ahead better too, because the planner only
+tries the moves the policy likes most. On the unseen map nothing we tried beats
+greedy: spawn and base in opposite corners give a long path that the agents never
+learned to use.
+
+**A bug we found and fixed.** The first version of the planner played its copies of
+the game with the *real* future waves of that game, which a player cannot know (only
+the next wave is shown). Now the planner keeps the next wave and draws new random
+waves for the rest (`agents/planner.py`, and a test that checks it). On the same
+games, knowing the future had been worth about 6 points:
+
+| map | planner that saw the real future waves | honest planner |
+|---|---|---|
+| new random maps | 36% ± 3 (35 / 34 / 40), score 122 | 30% ± 1, score 109 |
+| open map | 67% ± 2 (66 / 65 / 70), score 176 | 61% ± 4, score 170 |
+| unseen map | 12% ± 1 (12 / 12 / 11), score 85 | 10% ± 0, score 74 |
+
+Every planner number in this README comes from the honest planner. With fixed waves
+(result 5) the waves are part of the rules, so there was nothing to hide there.
 
 ### 9. Two ideas that did not help
 
@@ -435,23 +460,24 @@ way to start from greedy when the copy is already perfect.
 
 **b) Expert iteration: learn from the planner instead of from greedy**
 (`--imitate 400 --dagger 2 --teacher <model>`). This is the AlphaZero loop: the agent
-copies the planner of 8c (which wins 32%), PPO trains it further, and the planner on
-top of the new agent should be stronger again.
+copies the (honest) planner of 8c, PPO trains it further, and the planner on top of
+the new agent should be stronger again. 100 test games:
 
 | agent | new random maps | open map | unseen map |
 |---|---|---|---|
-| copy of the planner, before PPO | 16% ± 2, score 76 | – | – |
-| after PPO training | 17% ± 1 (18 / 17 / 17), score 77 | 30% ± 6, score 119 | 5% ± 5, score 27 |
-| planner on top of it | 30% ± 2 (32 / 29 / 29), score 112 | 67% ± 1, score 176 | 6% ± 5 (7 / 11 / 1), score 55 |
-| for comparison: planner on 8b | **32% ± 2, score 120** | **69% ± 2, score 178** | **14% ± 1, score 89** |
+| copy of the planner, before PPO | 17% ± 2 (19 / 16 / 17), score 76 | – | – |
+| after PPO training | 17% ± 1 (17 / 17 / 18), score 76 | 37% ± 11 (33 / 29 / 49), score 134 | 3% ± 5 (0 / 9 / 0), score 13 |
+| planner on top of it | 24% ± 1 (25 / 23 / 23), score 100 | 65% ± 1 (64 / 66 / 65), score 173 | 2% ± 1 (2 / 2 / 1), score 18 |
+| for comparison: planner on 8b (300 games) | **30% ± 1, score 109** | **61% ± 4, score 170** | **10% ± 0, score 74** |
 
-One round of the loop did not make things better. Copying the planner is better than
-copying greedy (16% against 10% right after copying), but the copy reaches only half of
-the planner's 32%: the planner looks ahead in the game and a network without
-look-ahead cannot fully copy that from 400 games. PPO then hardly improved it, and on
-the unseen map it got much worse. Our guess is that a copy of a strong but noisy
-teacher made from few games over-fits to the random maps it saw. AlphaZero runs the
-loop for many rounds with millions of games; with our budget one round was not enough.
+One round of the loop made things worse. Copying the planner starts higher than
+copying greedy (17% against 10% right after copying), but the copy reaches only about
+half of the planner's 30%: the planner looks ahead in the game and a network without
+look-ahead cannot fully copy that from 400 games. PPO then did not improve it at all,
+and on the unseen map it collapsed (score 13 against 77 for the DAgger agent). Our
+guess is that a copy of a strong but noisy teacher made from few games over-fits to the
+random maps it saw. AlphaZero runs the loop for many rounds with millions of games;
+with our budget one round was not enough.
 
 The best agent stays **the planner on top of the DAgger PPO agent (8c)**.
 
@@ -467,14 +493,6 @@ The best agent stays **the planner on top of the DAgger PPO agent (8c)**.
 
 `tests/test_learning.py` checks this automatically on a small map.
 
-### Human players
-
-`human_play.py` saves every human game in `results/human_scores.csv`.
-
-| player | map | score | waves |
-|---|---|---|---|
-| *to be filled in by the team* | open | | |
-
 ### Conclusions
 
 1. RL finds defenses that a simple hand written rule does not: on the open map greedy
@@ -489,11 +507,14 @@ The best agent stays **the planner on top of the DAgger PPO agent (8c)**.
    a short look-ahead with the game rules wins 79%.
 6. When the enemies change every game (hard mode), learning from scratch did not beat
    the greedy rule, even when the agent could see all the waves to come. Starting from
-   a copy of greedy and then using RL did: 26% wins on the open map against 17%.
-   With DAgger it also beats greedy on new random maps (19% against 14%), and with
-   the planner on top it beats greedy everywhere (32% on new random maps).
+   a copy of greedy and then using RL did on the open map (26% wins against 16%). On
+   new random maps the RL agent alone only ties greedy (19% against 16% on 300 games);
+   with the planner on top it clearly beats it (30% against 16%). On the unseen map no
+   agent beat greedy in hard mode.
 7. Not every good idea helped: a shorter copy loss and one round of expert iteration
    (copying the planner) did not beat that agent with our training budget.
+8. Check what the agent is allowed to know. Our first planner secretly used the real
+   future waves and looked 6 points better than it is; a unit test now guards this.
 
 **Limits:** only 3 seeds, one board size, and DQN on random maps (and everything in
 hard mode) might need much longer training than we could run on a CPU.
@@ -551,8 +572,9 @@ results/             charts, heat maps, gifs, and the results of every run
 python -m unittest -v
 ```
 
-33 tests: paths, legal placements, waves, random waves, observations, the agents,
-the action scores, the planner (it must not change the real game), copying a teacher,
+36 tests: paths, legal placements, waves, random waves, observations, the agents,
+the action scores, the planner (it must not change the real game, and it must not know
+the future random waves), copying a teacher, DAgger,
 and a test that approximate Q-learning really improves with training.
 
 ## References

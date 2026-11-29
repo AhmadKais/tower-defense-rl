@@ -23,6 +23,24 @@
     "waves": 5.5,
     "win_rate": 0.09
   },
+  "greedy 300 (random waves) on open": {
+    "lives": 0.7166666666666667,
+    "score": 96.02,
+    "waves": 5.92,
+    "win_rate": 0.16
+  },
+  "greedy 300 (random waves) on random": {
+    "lives": 0.9166666666666666,
+    "score": 90.36,
+    "waves": 5.82,
+    "win_rate": 0.16333333333333333
+  },
+  "greedy 300 (random waves) on unseen": {
+    "lives": 0.42,
+    "score": 79.29,
+    "waves": 5.483333333333333,
+    "win_rate": 0.08666666666666667
+  },
   "greedy on open": {
     "lives": 0.0,
     "score": 51.0,
@@ -47,203 +65,311 @@
     "waves": 6.0,
     "win_rate": 0.0
   },
-  "planner dagger seed0 (random waves) on open": {
+  "planner dagger seed0 300 (random waves) on open": {
+    "lives": 4.223333333333334,
+    "score": 169.50333333333333,
+    "waves": 7.63,
+    "win_rate": 0.6033333333333334
+  },
+  "planner dagger seed0 300 (random waves) on random": {
+    "lives": 2.1066666666666665,
+    "score": 110.72333333333333,
+    "waves": 6.25,
+    "win_rate": 0.31
+  },
+  "planner dagger seed0 300 (random waves) on unseen": {
+    "lives": 0.44,
+    "score": 75.89,
+    "waves": 5.373333333333333,
+    "win_rate": 0.1
+  },
+  "planner dagger seed1 300 (random waves) on open": {
+    "lives": 3.8266666666666667,
+    "score": 165.53333333333333,
+    "waves": 7.543333333333333,
+    "win_rate": 0.5733333333333334
+  },
+  "planner dagger seed1 300 (random waves) on random": {
+    "lives": 1.7866666666666666,
+    "score": 106.41666666666667,
+    "waves": 6.156666666666666,
+    "win_rate": 0.2866666666666667
+  },
+  "planner dagger seed1 300 (random waves) on unseen": {
+    "lives": 0.51,
+    "score": 71.29333333333334,
+    "waves": 5.18,
+    "win_rate": 0.1
+  },
+  "planner dagger seed2 300 (random waves) on open": {
+    "lives": 4.54,
+    "score": 174.4,
+    "waves": 7.706666666666667,
+    "win_rate": 0.6533333333333333
+  },
+  "planner dagger seed2 300 (random waves) on random": {
+    "lives": 1.8866666666666667,
+    "score": 108.80333333333333,
+    "waves": 6.216666666666667,
+    "win_rate": 0.29333333333333333
+  },
+  "planner dagger seed2 300 (random waves) on unseen": {
+    "lives": 0.44,
+    "score": 75.07,
+    "waves": 5.283333333333333,
+    "win_rate": 0.1
+  },
+  "planner expert seed0 (random waves) on open": {
+    "lives": 4.39,
+    "score": 170.23,
+    "waves": 7.6,
+    "win_rate": 0.64
+  },
+  "planner expert seed0 (random waves) on random": {
+    "lives": 1.73,
+    "score": 102.7,
+    "waves": 6.06,
+    "win_rate": 0.25
+  },
+  "planner expert seed0 (random waves) on unseen": {
+    "lives": 0.11,
+    "score": 12.79,
+    "waves": 3.37,
+    "win_rate": 0.02
+  },
+  "planner expert seed1 (random waves) on open": {
+    "lives": 4.5,
+    "score": 174.53,
+    "waves": 7.63,
+    "win_rate": 0.66
+  },
+  "planner expert seed1 (random waves) on random": {
+    "lives": 1.27,
+    "score": 97.4,
+    "waves": 5.93,
+    "win_rate": 0.23
+  },
+  "planner expert seed1 (random waves) on unseen": {
+    "lives": 0.04,
+    "score": 25.42,
+    "waves": 3.76,
+    "win_rate": 0.02
+  },
+  "planner expert seed2 (random waves) on open": {
+    "lives": 4.34,
+    "score": 173.84,
+    "waves": 7.68,
+    "win_rate": 0.65
+  },
+  "planner expert seed2 (random waves) on random": {
+    "lives": 1.53,
+    "score": 100.7,
+    "waves": 5.93,
+    "win_rate": 0.23
+  },
+  "planner expert seed2 (random waves) on unseen": {
+    "lives": 0.02,
+    "score": 15.34,
+    "waves": 3.4,
+    "win_rate": 0.01
+  },
+  "planner hard seed0 (random waves) on open": {
+    "lives": 0.15,
+    "score": 44.34,
+    "waves": 4.29,
+    "win_rate": 0.05
+  },
+  "planner hard seed0 (random waves) on random": {
+    "lives": 0.31,
+    "score": 57.34,
+    "waves": 4.79,
+    "win_rate": 0.06
+  },
+  "planner hard seed1 (random waves) on open": {
+    "lives": 0.61,
+    "score": 67.07,
+    "waves": 4.84,
+    "win_rate": 0.14
+  },
+  "planner hard seed1 (random waves) on random": {
+    "lives": 0.79,
+    "score": 72.07,
+    "waves": 5.22,
+    "win_rate": 0.16
+  },
+  "planner hard seed2 (random waves) on open": {
+    "lives": 0.41,
+    "score": 56.1,
+    "waves": 4.62,
+    "win_rate": 0.09
+  },
+  "planner hard seed2 (random waves) on random": {
+    "lives": 0.47,
+    "score": 61.29,
+    "waves": 4.97,
+    "win_rate": 0.09
+  },
+  "planner sees future dagger seed0 (random waves) on open": {
     "lives": 4.74,
     "score": 177.3,
     "waves": 7.68,
     "win_rate": 0.67
   },
-  "planner dagger seed0 (random waves) on random": {
+  "planner sees future dagger seed0 (random waves) on random": {
     "lives": 2.27,
     "score": 119.01,
     "waves": 6.39,
     "win_rate": 0.33
   },
-  "planner dagger seed0 (random waves) on unseen": {
+  "planner sees future dagger seed0 (random waves) on unseen": {
     "lives": 0.6,
     "score": 91.85,
     "waves": 5.65,
     "win_rate": 0.15
   },
-  "planner dagger seed1 (random waves) on open": {
+  "planner sees future dagger seed0 300 (random waves) on open": {
+    "lives": 4.72,
+    "score": 176.19,
+    "waves": 7.696666666666666,
+    "win_rate": 0.66
+  },
+  "planner sees future dagger seed0 300 (random waves) on random": {
+    "lives": 2.506666666666667,
+    "score": 120.62666666666667,
+    "waves": 6.426666666666667,
+    "win_rate": 0.35333333333333333
+  },
+  "planner sees future dagger seed0 300 (random waves) on unseen": {
+    "lives": 0.5566666666666666,
+    "score": 86.22333333333333,
+    "waves": 5.543333333333333,
+    "win_rate": 0.12333333333333334
+  },
+  "planner sees future dagger seed1 (random waves) on open": {
     "lives": 4.46,
     "score": 175.95,
     "waves": 7.66,
     "win_rate": 0.69
   },
-  "planner dagger seed1 (random waves) on random": {
+  "planner sees future dagger seed1 (random waves) on random": {
     "lives": 1.99,
     "score": 118.27,
     "waves": 6.39,
     "win_rate": 0.3
   },
-  "planner dagger seed1 (random waves) on unseen": {
+  "planner sees future dagger seed1 (random waves) on unseen": {
     "lives": 0.6,
     "score": 87.58,
     "waves": 5.52,
     "win_rate": 0.14
   },
-  "planner dagger seed2 (random waves) on open": {
+  "planner sees future dagger seed1 300 (random waves) on open": {
+    "lives": 4.38,
+    "score": 173.74333333333334,
+    "waves": 7.653333333333333,
+    "win_rate": 0.6533333333333333
+  },
+  "planner sees future dagger seed1 300 (random waves) on random": {
+    "lives": 2.2266666666666666,
+    "score": 120.47333333333333,
+    "waves": 6.463333333333333,
+    "win_rate": 0.33666666666666667
+  },
+  "planner sees future dagger seed1 300 (random waves) on unseen": {
+    "lives": 0.57,
+    "score": 84.51,
+    "waves": 5.473333333333334,
+    "win_rate": 0.12
+  },
+  "planner sees future dagger seed2 (random waves) on open": {
     "lives": 4.92,
     "score": 179.39,
     "waves": 7.75,
     "win_rate": 0.71
   },
-  "planner dagger seed2 (random waves) on random": {
+  "planner sees future dagger seed2 (random waves) on random": {
     "lives": 2.22,
     "score": 122.15,
     "waves": 6.48,
     "win_rate": 0.34
   },
-  "planner dagger seed2 (random waves) on unseen": {
+  "planner sees future dagger seed2 (random waves) on unseen": {
     "lives": 0.49,
     "score": 88.17,
     "waves": 5.59,
     "win_rate": 0.13
   },
-  "planner expert seed0 (random waves) on open": {
-    "lives": 4.57,
-    "score": 177.08,
-    "waves": 7.69,
-    "win_rate": 0.67
+  "planner sees future dagger seed2 300 (random waves) on open": {
+    "lives": 4.91,
+    "score": 178.07666666666665,
+    "waves": 7.733333333333333,
+    "win_rate": 0.6966666666666667
   },
-  "planner expert seed0 (random waves) on random": {
-    "lives": 2.03,
-    "score": 116.02,
-    "waves": 6.28,
-    "win_rate": 0.32
+  "planner sees future dagger seed2 300 (random waves) on random": {
+    "lives": 2.5033333333333334,
+    "score": 125.2,
+    "waves": 6.526666666666666,
+    "win_rate": 0.39666666666666667
   },
-  "planner expert seed0 (random waves) on unseen": {
-    "lives": 0.32,
-    "score": 58.26,
-    "waves": 4.64,
-    "win_rate": 0.07
-  },
-  "planner expert seed1 (random waves) on open": {
-    "lives": 4.74,
-    "score": 175.06,
-    "waves": 7.65,
-    "win_rate": 0.66
-  },
-  "planner expert seed1 (random waves) on random": {
-    "lives": 1.91,
-    "score": 107.62,
-    "waves": 6.03,
-    "win_rate": 0.29
-  },
-  "planner expert seed1 (random waves) on unseen": {
-    "lives": 0.46,
-    "score": 74.85,
-    "waves": 5.1,
+  "planner sees future dagger seed2 300 (random waves) on unseen": {
+    "lives": 0.48333333333333334,
+    "score": 83.99,
+    "waves": 5.506666666666667,
     "win_rate": 0.11
   },
-  "planner expert seed2 (random waves) on open": {
-    "lives": 4.69,
-    "score": 176.44,
-    "waves": 7.7,
-    "win_rate": 0.68
-  },
-  "planner expert seed2 (random waves) on random": {
-    "lives": 1.97,
-    "score": 113.67,
-    "waves": 6.24,
-    "win_rate": 0.29
-  },
-  "planner expert seed2 (random waves) on unseen": {
-    "lives": 0.01,
-    "score": 33.28,
-    "waves": 3.97,
-    "win_rate": 0.01
-  },
-  "planner hard seed0 (random waves) on open": {
-    "lives": 0.14,
-    "score": 48.38,
-    "waves": 4.38,
-    "win_rate": 0.05
-  },
-  "planner hard seed0 (random waves) on random": {
-    "lives": 0.33,
-    "score": 60.72,
-    "waves": 4.85,
-    "win_rate": 0.07
-  },
-  "planner hard seed1 (random waves) on open": {
-    "lives": 0.63,
-    "score": 71.34,
-    "waves": 4.88,
-    "win_rate": 0.2
-  },
-  "planner hard seed1 (random waves) on random": {
-    "lives": 0.6,
-    "score": 71.11,
-    "waves": 5.14,
-    "win_rate": 0.12
-  },
-  "planner hard seed2 (random waves) on open": {
-    "lives": 0.24,
-    "score": 58.96,
-    "waves": 4.62,
-    "win_rate": 0.09
-  },
-  "planner hard seed2 (random waves) on random": {
-    "lives": 0.57,
-    "score": 71.0,
-    "waves": 5.12,
-    "win_rate": 0.1
-  },
   "planner teacher seed0 (random waves) on open": {
-    "lives": 3.8,
-    "score": 161.4,
-    "waves": 7.3,
-    "win_rate": 0.54
+    "lives": 3.21,
+    "score": 156.74,
+    "waves": 7.36,
+    "win_rate": 0.46
   },
   "planner teacher seed0 (random waves) on random": {
-    "lives": 1.8,
-    "score": 113.0,
-    "waves": 6.3,
-    "win_rate": 0.26
+    "lives": 1.67,
+    "score": 103.61,
+    "waves": 6.11,
+    "win_rate": 0.25
   },
   "planner teacher seed0 (random waves) on unseen": {
-    "lives": 0.5,
-    "score": 85.0,
-    "waves": 5.5,
-    "win_rate": 0.12
+    "lives": 0.42,
+    "score": 69.82,
+    "waves": 5.02,
+    "win_rate": 0.09
   },
   "planner teacher seed1 (random waves) on open": {
-    "lives": 2.0,
-    "score": 140.8,
-    "waves": 6.9,
-    "win_rate": 0.33
+    "lives": 1.82,
+    "score": 131.24,
+    "waves": 6.72,
+    "win_rate": 0.31
   },
   "planner teacher seed1 (random waves) on random": {
-    "lives": 1.4,
-    "score": 104.6,
-    "waves": 6.1,
-    "win_rate": 0.18
+    "lives": 1.05,
+    "score": 90.97,
+    "waves": 5.86,
+    "win_rate": 0.14
   },
   "planner teacher seed1 (random waves) on unseen": {
-    "lives": 0.6,
-    "score": 89.3,
-    "waves": 5.5,
-    "win_rate": 0.16
+    "lives": 0.52,
+    "score": 78.97,
+    "waves": 5.38,
+    "win_rate": 0.12
   },
   "planner teacher seed2 (random waves) on open": {
-    "lives": 2.4,
-    "score": 149.7,
-    "waves": 7.1,
-    "win_rate": 0.37
+    "lives": 1.96,
+    "score": 138.85,
+    "waves": 6.99,
+    "win_rate": 0.34
   },
   "planner teacher seed2 (random waves) on random": {
-    "lives": 1.5,
-    "score": 105.3,
-    "waves": 6.1,
-    "win_rate": 0.22
+    "lives": 1.11,
+    "score": 96.79,
+    "waves": 5.97,
+    "win_rate": 0.16
   },
   "planner teacher seed2 (random waves) on unseen": {
-    "lives": 0.6,
-    "score": 85.2,
-    "waves": 5.5,
-    "win_rate": 0.12
+    "lives": 0.38,
+    "score": 65.93,
+    "waves": 4.98,
+    "win_rate": 0.1
   },
   "planner_ppo_random_seed0 on open": {
     "lives": 10.0,
@@ -298,6 +424,60 @@
     "score": 42.0,
     "waves": 6.0,
     "win_rate": 0.0
+  },
+  "ppo dagger seed0 300 (random waves) on open": {
+    "lives": 2.0,
+    "score": 127.93666666666667,
+    "waves": 6.683333333333334,
+    "win_rate": 0.3466666666666667
+  },
+  "ppo dagger seed0 300 (random waves) on random": {
+    "lives": 1.2633333333333334,
+    "score": 81.01666666666667,
+    "waves": 5.45,
+    "win_rate": 0.19333333333333333
+  },
+  "ppo dagger seed0 300 (random waves) on unseen": {
+    "lives": 0.3233333333333333,
+    "score": 74.98666666666666,
+    "waves": 5.383333333333334,
+    "win_rate": 0.07
+  },
+  "ppo dagger seed1 300 (random waves) on open": {
+    "lives": 1.7766666666666666,
+    "score": 133.31666666666666,
+    "waves": 6.906666666666666,
+    "win_rate": 0.31
+  },
+  "ppo dagger seed1 300 (random waves) on random": {
+    "lives": 0.9133333333333333,
+    "score": 76.53,
+    "waves": 5.3933333333333335,
+    "win_rate": 0.16333333333333333
+  },
+  "ppo dagger seed1 300 (random waves) on unseen": {
+    "lives": 0.4266666666666667,
+    "score": 79.47666666666667,
+    "waves": 5.493333333333333,
+    "win_rate": 0.09333333333333334
+  },
+  "ppo dagger seed2 300 (random waves) on open": {
+    "lives": 4.333333333333333,
+    "score": 172.77666666666667,
+    "waves": 7.67,
+    "win_rate": 0.66
+  },
+  "ppo dagger seed2 300 (random waves) on random": {
+    "lives": 1.29,
+    "score": 88.31,
+    "waves": 5.69,
+    "win_rate": 0.21333333333333335
+  },
+  "ppo dagger seed2 300 (random waves) on unseen": {
+    "lives": 0.41,
+    "score": 75.57666666666667,
+    "waves": 5.423333333333333,
+    "win_rate": 0.08
   },
   "random (random waves) on open": {
     "lives": 0.0,
