@@ -51,6 +51,8 @@ def main():
         label = args.agent
         if args.model is not None:
             label = os.path.splitext(os.path.basename(args.model))[0]
+            if args.agent == "planner":  # not the same name as the PPO model alone
+                label = "planner_" + label
     if args.see_waves:
         args.random_waves = True
     if args.random_waves:

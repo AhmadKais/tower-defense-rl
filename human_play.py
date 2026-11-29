@@ -54,6 +54,8 @@ def main():
     hover = None
     while not view.closed and not env.done:
         for event in view.events():
+            if env.done:  # the last wave ended, ignore the rest of the clicks
+                break
             if event.type == pygame.MOUSEMOTION:
                 hover = view.cell_at(event.pos)
             if event.type == pygame.MOUSEBUTTONDOWN:

@@ -35,6 +35,13 @@ class TestFeatures(unittest.TestCase):
         self.assertEqual(readiness(0.0, WAVES, 0), 0.0)
         self.assertEqual(readiness(1000.0, WAVES, 0), 1.0)
 
+    def test_features_are_not_shared_between_two_games(self):
+        # both games are at version 1, but the boards are different
+        agent = ApproxQAgent()
+        first = agent.features(TowerDefenseEnv("open"))
+        second = agent.features(TowerDefenseEnv("rocks"))
+        self.assertNotEqual(sorted(first), sorted(second))
+
     def test_q_learning_update_moves_towards_the_target(self):
         env = TowerDefenseEnv("open")
         agent = ApproxQAgent(alpha=0.5)

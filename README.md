@@ -168,7 +168,9 @@ gets a danger budget equal to the fixed wave with the same number (× 1.7), and 
 it on one or two random enemy types (danger of one enemy = health / ticks per step ×
 lives it costs). So the waves are about as hard as the fixed ones, but the mix is
 different every game: one game is a flood of runners, the next one mostly tanks.
-Like a human player, the agent is only told the mix of the **next** wave.
+Like a human player, the agent is only told the mix of the **next** wave. With
+`--see-waves` it also gets a preview: how dangerous all the remaining waves are
+together, per enemy type, but not which wave brings what.
 
 With fixed waves, a perfect score on one map means the agent found one good build
 and repeats it: memorizing. Hard mode tests whether it can adapt.
@@ -327,7 +329,8 @@ head per real game (about 15 seconds instead of 0.2).
 
 **What the planner may know.** With random waves a player only sees the next wave.
 So in its copies the planner keeps the real next wave and draws new random waves for
-the rest (one new draw per move). An earlier version used the real future waves by
+the rest (one new draw per move). It does not use the `--see-waves` preview to draw
+them; doing that would be a fair way to make it stronger. An earlier version used the real future waves by
 mistake; result 8c shows how much that changed (`agents/planner.py`, and
 `tests/test_planning.py` checks it).
 
@@ -373,7 +376,8 @@ it (`agents/imitation.py`):
   test result is in `results/evaluations.json` and `results/experiments/`.
 
 ```
-python run_experiments.py    # every run, skips the ones already done
+python run_experiments.py    # every training run, skips the ones already done
+python run_evaluations.py    # every test in results/evaluations.json (planner, 300 games)
 python summarize.py          # the tables and the charts below
 ```
 
@@ -720,8 +724,8 @@ hard mode) might need much longer training than we could run on a CPU.
 
 ## What we would do next
 
-1. **A better planner.** It now imagines one random future per move and tries only 3
-   moves, each played to the end of the game. Averaging over several imagined futures
+1. **A better planner.** It now imagines one random future per move (ignoring the
+   `--see-waves` preview) and tries only 3 moves, each played to the end of the game. Averaging over several imagined futures
    would pick moves that are good *on average*, not good for one lucky draw. Stopping
    each copy after the next wave and using the critic's value for the rest would make
    every check much cheaper, so it could try more moves. This needs no new training.
@@ -762,7 +766,8 @@ agents/
   training.py        the play, train and evaluate loops
   loading.py         create, save and load agents
 train.py, evaluate.py, play.py, human_play.py
-experiment_list.py, run_experiments.py   every experiment and how to run it
+experiment_list.py, run_experiments.py   every training run and how to run it
+run_evaluations.py   every test of results/evaluations.json (the planner, the 300 game tests)
 summarize.py, charts.py, heatmaps.py, make_gif.py, learning_check.py
 tests/               unit tests for the game, the agents and the learning
 models/experiments/  the trained model of every run
@@ -789,7 +794,7 @@ to check yourself.
 python -m unittest -v
 ```
 
-36 tests: paths, legal placements, waves, random waves, observations, the agents,
+37 tests: paths, legal placements, waves, random waves, observations, the agents,
 the action scores, the planner (it must not change the real game, and it must not know
 the future random waves), copying a teacher, DAgger, and a test that approximate
 Q-learning really improves with training.

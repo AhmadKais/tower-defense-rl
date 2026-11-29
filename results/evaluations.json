@@ -481,14 +481,26 @@
   },
   "random (random waves) on open": {
     "lives": 0.0,
-    "score": -21.59,
-    "waves": 2.35,
+    "score": -27.96,
+    "waves": 1.76,
     "win_rate": 0.0
   },
   "random (random waves) on random": {
     "lives": 0.0,
-    "score": -21.14,
-    "waves": 2.31,
+    "score": -27.49,
+    "waves": 1.79,
+    "win_rate": 0.0
+  },
+  "random (random waves) on rocks": {
+    "lives": 0.0,
+    "score": -29.64,
+    "waves": 1.76,
+    "win_rate": 0.0
+  },
+  "random (random waves) on unseen": {
+    "lives": 0.0,
+    "score": -28.46,
+    "waves": 1.84,
     "win_rate": 0.0
   },
   "random on open": {

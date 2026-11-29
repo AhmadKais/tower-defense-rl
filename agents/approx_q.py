@@ -20,6 +20,7 @@ class ApproxQAgent:
         self.reward_scale = reward_scale  # wave rewards go up to about 30
         self.episodes = 0
         self.weights = {}
+        self.cache_game = None
         self.cache_id = None
         self.cache = None
 
@@ -29,8 +30,10 @@ class ApproxQAgent:
 
     def features(self, env):
         # the features of the current state, worked out once per state
-        if self.cache_id != env.version:
+        # the same version number can come up in another game, so check the game too
+        if self.cache_game is not env or self.cache_id != env.version:
             self.cache = all_features(env)
+            self.cache_game = env
             self.cache_id = env.version
         return self.cache
 
