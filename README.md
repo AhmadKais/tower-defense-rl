@@ -1,15 +1,17 @@
 # Learning to Defend: Reinforcement Learning for Wall and Tower Placement
 
 A tower defense game written from scratch, where agents learn **where to build** walls
-and towers to stop waves of enemies, using only the reward of the game. Three
-model-free reinforcement learning methods and one model-based planner are compared
-with a hand written strategy (and you can play it yourself):
+and towers to stop waves of enemies, using only the reward of the game. We compare
+three model-free reinforcement learning methods, a model-based planner and learning
+from a teacher with a hand written strategy (and you can play it yourself):
 
 1. **Approximate Q-learning**: a linear model over features we designed
 2. **DQN**: a fully convolutional network that looks at the whole board
 3. **PPO**: an actor-critic network with the same input
 4. **Planner**: PPO plus look-ahead, it tries its best moves in a copy of the game
    before choosing (the idea behind AlphaZero, in a small form)
+5. **Learning from a teacher**: behaviour cloning and DAgger, then PPO (the AlphaGo
+   recipe: first imitation, then reinforcement learning)
 
 | PPO (learned) | greedy strategy (hand written) |
 |---|---|
@@ -18,26 +20,50 @@ with a hand written strategy (and you can play it yourself):
 *Left: PPO, trained only on random maps, wins the open map it never saw (score 118
 of 118). Right: the greedy strategy loses the same map in wave 6.*
 
+## Main findings
+
+The question behind the project: **can RL learn to adapt, or does it only memorize?**
+
+| setting | greedy (hand written) | best learned agent |
+|---|---|---|
+| one fixed map, fixed waves | 0% wins | DQN and PPO: 100% on 2 of 3 seeds (a memorized perfect build) |
+| a new random map every game | 14% | PPO: **51%**, planner on PPO: **79%** |
+| hard mode: new map *and* new enemies every game (300 test games) | 16% | PPO alone: 19% (a tie); planner on PPO: **30%** |
+
+- With fixed waves the networks find perfect defenses that the hand written rule
+  never finds, and PPO trained on random maps carries its strategy to new maps.
+- When the enemies change every game, RL from scratch never beat the simple rule.
+  Copying the rule first (DAgger) and then training with PPO got to its level, and
+  look-ahead with the game rules on top clearly beats it.
+- We found and fixed a bug where our planner could see the future waves; it had
+  made the planner look 6 points better than it is (result 8c).
+
 ## Contents
 
 1. [Installation](#installation)
 2. [Quick start](#quick-start)
 3. [The game](#the-game)
-4. [The agents](#the-agents)
+4. [The algorithms](#the-algorithms)
 5. [How the experiments were run](#how-the-experiments-were-run)
 6. [Results](#results)
-7. [Project structure](#project-structure)
-8. [Team](#team)
-9. [Tests](#tests)
-10. [References](#references)
+7. [What we would do next](#what-we-would-do-next)
+8. [Project structure](#project-structure)
+9. [Team](#team)
+10. [Tests](#tests)
+11. [References](#references)
 
 ## Installation
 
-Tested with Python 3.12 on Windows 11. No GPU needed.
+Tested with Python 3.12 on Windows 11. No GPU needed (one is used if there is one).
 
 ```
+git clone https://github.com/AhmadKais/tower-defense-rl.git
+cd tower-defense-rl
 pip install -r requirements.txt
 ```
+
+The trained models of every experiment are in `models/experiments/`, so everything
+below works without training first.
 
 ## Quick start
 
@@ -74,10 +100,10 @@ python human_play.py --map open --coach models/experiments/ppo_random_seed0.pt
 ```
 
 Hard mode, a new random mix of enemies every game: add `--random-waves` to any of
-these commands. The best hard mode agent (result 8c) first copies greedy with DAgger,
-then trains with PPO, and plays with the planner on top:
+these commands. Watch the best hard mode agent (result 8c), or train your own:
 
 ```
+python play.py --agent planner --model models/experiments/ppo_random_dagger_seed0.pt --see-waves --map random
 python train.py --agent ppo --map random --episodes 10000 --see-waves --imitate 1000 --dagger 3 --name my_agent
 python evaluate.py --agent planner --model models/my_agent.pt --maps random open unseen --see-waves
 ```
@@ -89,21 +115,23 @@ python train.py --agent ppo --map open --episodes 3000
 python train.py --agent dqn --map random --episodes 6000 --extra-tests unseen
 python evaluate.py --agent greedy --maps open rocks unseen random
 python heatmaps.py --agent ppo --map open
-python run_experiments.py        # every experiment with 3 seeds (several hours)
+python run_experiments.py        # every experiment with 3 seeds (many hours)
 python summarize.py              # results table and charts
 python -m unittest -v
 ```
 
 ## The game
 
+### Rules
+
 - A 9 × 12 grid with rocks. Enemies come in at the spawn (S) and always walk the
   **shortest path** to the base (B), found with breadth-first search.
-- Before every wave the agent spends gold, one action at a time:
+- Before every wave the player spends gold, one action at a time:
 
 | action | cost | what it does |
 |---|---|---|
 | wall | 1 | blocks a cell, so the enemies walk around it |
-| tower | 4 | blocks a cell too, and shoots one enemy within ~2 cells every tick |
+| tower | 4 | blocks a cell too, and shoots one enemy within ~2 cells every tick (1 damage) |
 | start the wave | – | the enemies come |
 
 - A placement that would cut the enemies off from the base is not allowed.
@@ -116,49 +144,218 @@ python -m unittest -v
 | tank | 30 | 1 cell per 3 ticks | 2 |
 
 - 10 lives. Start with 12 gold, +7 after every wave.
-- Reward: **+1 per enemy killed, −2 per life lost**. The best possible score is 118
-  (every enemy killed). The game is won by surviving all 8 waves.
-- Towers shoot the enemy in range that is closest to the base.
+- Reward: **+1 per enemy killed, −2 per life lost**. With the fixed waves the best
+  possible score is 118 (every enemy killed). The game is won by surviving all 8 waves.
+- Towers shoot the enemy in range that is closest to the base. A wave is played tick
+  by tick: new enemies come in every 2 ticks, every tower shoots, then the enemies move.
 
-**Maps:** `open` (empty), `rocks`, `unseen` (only used for testing), and `random`
-(new rocks, spawn and base every game).
+**Why it is hard.** A tower on its own does little and a wall on its own does nothing.
+What is strong is *mazing*: walls that force the enemies to walk a long way past the
+same towers, again and again. The value of a wall depends on where the towers are and
+the other way round, and it only shows when the wave comes, many moves later. A rule
+that looks one placement ahead (our greedy baseline) cannot plan this.
 
-The actions are numbers: a wall on cell i is action i, a tower on cell i is action
-108 + i, and starting the wave is action 216. That is 217 actions, most of them
-illegal at any moment, so every agent gets a mask of the legal ones.
+### Maps
 
-## The agents
+`open` (empty), `rocks`, `unseen` (spawn and base in opposite corners, only used for
+testing), and `random`: new rocks (12% of the cells), the spawn somewhere on the left
+edge and the base somewhere on the right edge, every game.
 
-All agents see the same game and get the same mask of legal actions.
+### Hard mode: random waves
+
+With `--random-waves` the 8 waves are drawn again for every game. Each random wave
+gets a danger budget equal to the fixed wave with the same number (× 1.7), and spends
+it on one or two random enemy types (danger of one enemy = health / ticks per step ×
+lives it costs). So the waves are about as hard as the fixed ones, but the mix is
+different every game: one game is a flood of runners, the next one mostly tanks.
+Like a human player, the agent is only told the mix of the **next** wave.
+
+With fixed waves, a perfect score on one map means the agent found one good build
+and repeats it: memorizing. Hard mode tests whether it can adapt.
+
+### The game as an RL problem
+
+| | |
+|---|---|
+| state | the board (rocks, walls, towers, spawn, base), gold, lives, the wave number and the mix of the next wave |
+| actions | 217 numbers: wall on cell i (0–107), tower on cell i (108–215), start the wave (216). Most are illegal at any moment (occupied, no gold, would cut the path), so every agent gets a **mask** of the legal ones |
+| reward | 0 for a placement; when a wave is played: kills − 2 × lives lost |
+| episode | ends after wave 8 or when the lives reach 0; about 20 actions for greedy, more for an agent that builds many walls |
+| transitions | deterministic with fixed waves; with random waves the future waves are unknown |
+
+The environment has the usual `reset()` / `step(action)` interface (`td/env.py`).
+
+## The algorithms
+
+All agents see the same game and get the same mask of legal actions. An illegal
+action is never chosen: the value networks give it −∞, the policy network gives it
+probability 0.
 
 | agent | type | what it learns from |
 |---|---|---|
 | random | baseline | nothing, picks a legal action at random |
 | greedy | baseline, hand written | builds where a tower covers the most of the path per gold, then starts the wave |
-| approximate Q-learning | value based RL | Q(s, a) = w · f(s, a), with features we designed (how much a placement adds to the defense, how ready the defense is for the next wave) |
-| DQN | value based RL | a convolutional network on the whole board, replay buffer, target network, double DQN |
-| PPO | policy based RL | an actor-critic network with the same body as DQN, clipped updates, GAE |
-| planner | model-based planning on top of PPO | before every move: copy the game, try PPO's 3 favourite moves, let PPO play each copy to the end, keep the move with the most reward |
+| approximate Q-learning | value based RL, linear | Q(s, a) = w · f(s, a), with features we designed |
+| DQN | value based RL, deep | a convolutional network on the whole board, replay buffer, target network, double DQN |
+| PPO | policy based RL, deep | an actor-critic network with the same body as DQN, clipped updates, GAE |
+| planner | model-based planning | before every move: copy the game, try PPO's 3 favourite moves, let PPO play each copy to the end, keep the move with the most reward |
+| imitation + PPO | learning from a teacher, then RL | first copy greedy (behaviour cloning, DAgger), then PPO |
 
-**The board the networks see** is 14 layers of 9 × 12: rocks, walls, towers, spawn,
-base, the current enemy path, tower coverage, distance to the base, and the gold,
-wave, lives and enemy mix of the next wave.
+### Greedy (the hand written baseline)
 
-**The networks** are fully convolutional: three 3 × 3 convolutions (the last two
-dilated, so each cell "sees" most of the board), plus an average of the whole board
-added back to every cell. They output one value for "wall here" and one for "tower
-here" on every cell, and one for "start the wave". So the same network works on any
-map size.
+The **exposure** of a board is the number of tower shots an enemy takes on its way:
+for every cell of the enemy path, count the towers that reach it, and add them up.
+Greedy tries every legal placement, computes how much it would raise the exposure
+(a wall can raise it by making the path longer past the towers), divides by the cost,
+and takes the best one. When nothing it can buy raises the exposure, it starts the
+wave (`agents/baselines.py`). It is a strong rule, but it only looks one placement
+ahead, and it never builds a wall that pays off only after the next tower.
 
-Settings: discount 0.99 (0.95 for approximate Q-learning), rewards scaled by 0.1 for
-learning. DQN: learning rate 3e-4, batch 64, replay 20,000, target update every 500
-steps, ε from 1 to 0.05 over the first 60% of the training. PPO: learning rate 3e-4,
-1,024 steps per update, 4 epochs, clip 0.2, λ = 0.95, entropy 0.01.
+### Approximate Q-learning
+
+The Q-value is a weighted sum of features of the state and the action:
+
+```math
+Q(s, a) = \sum_i w_i \, f_i(s, a)
+```
+
+After every step the weights move towards the Q-learning target:
+
+```math
+\delta = r + \gamma \max_{a'} Q(s', a') - Q(s, a), \qquad w_i \leftarrow w_i + \alpha \, \delta \, f_i(s, a)
+```
+
+| feature | for | meaning |
+|---|---|---|
+| wall, tower | placements | which kind of placement it is |
+| shots-gain | placements | how much the exposure grows, per gold |
+| ready-gain | placements | how much more of the next wave the towers could kill, per gold |
+| path-gain | placements | how many cells longer the enemy path gets |
+| cell-coverage | placements | how many towers already reach this cell |
+| start, start-ready, start-shots | start the wave | how ready the defense is now |
+
+α = 0.05, γ = 0.95, ε-greedy exploration from 1 to 0.05 (`agents/features.py`,
+`agents/approx_q.py`). The features are designed to describe the choice a player makes
+every move: build more, or is the defense ready?
+
+### The network (DQN and PPO)
+
+**Input:** 14 grids of 9 × 12 (17 with `--see-waves`):
+
+| grids | content |
+|---|---|
+| rocks, walls, towers, spawn, base | the board |
+| path | the cells of the current enemy path |
+| coverage | how many towers reach each cell |
+| distance | the walking distance of each cell to the base |
+| gold, wave, lives | one number copied into every cell |
+| runners, soldiers, tanks | the mix of the next wave |
+| (with `--see-waves`) 3 more | the danger of *all* waves still to come, one per enemy type |
+
+**Body:** three 3 × 3 convolutions with 64 channels, the second and the third dilated
+(2 and 4), so each cell sees most of the board. Then the average over the whole board
+goes through a linear layer and is added back to every cell, so every cell also knows
+"the whole picture" (gold, wave, how the board looks).
+
+**Heads:** a 1 × 1 convolution gives two numbers per cell, "wall here" and "tower
+here", and a linear layer on the board average gives "start the wave" (and for PPO,
+the value of the state). Because the network is **fully convolutional**, the same
+weights work on any map, which is what makes generalization to new maps possible.
+(`agents/networks.py`)
+
+### DQN
+
+DQN learns Q(s, a) with the network above. It plays with ε-greedy (ε from 1 to 0.05
+over the first 60% of training), stores every step in a **replay buffer** of 20,000
+steps, and after every step trains on a random batch of 64 old steps. Random batches
+break the correlation between steps that follow each other.
+
+The target uses a second network, the **target network**, a copy that is updated
+only every 500 steps, so the target does not move with every update. With **double
+DQN** the online network picks the best next action and the target network scores it,
+which reduces the overestimation of a plain max:
+
+```math
+y = r + \gamma \, Q_{\text{target}}\big(s', \arg\max_{a' \text{ legal}} Q(s', a')\big), \qquad \text{loss} = \text{Huber}\big(Q(s, a) - y\big)
+```
+
+The max is only over legal actions in s' (the mask is stored in the buffer). Learning
+rate 3e-4, γ = 0.99, rewards × 0.1, gradients clipped at 10 (`agents/dqn.py`,
+`agents/replay_buffer.py`).
+
+### PPO
+
+PPO learns a **policy** π(a | s) (the actor: a softmax over the legal actions) and a
+**value** V(s) (the critic: how much reward is still to come), with one network and two
+heads. It plays 1,024 steps with its current policy, then learns from them:
+
+1. **Advantages with GAE.** How much better each action turned out than the critic
+   expected, mixing short and long views with λ = 0.95:
+
+```math
+\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t), \qquad A_t = \delta_t + \gamma \lambda A_{t+1}
+```
+
+2. **The clipped objective.** The actor is pushed towards actions with A > 0 and away
+   from actions with A < 0, but the ratio between the new and the old policy may only
+   move by ±20% per update, so one bad batch cannot destroy the policy:
+
+```math
+\rho_t = \frac{\pi_{\text{new}}(a_t | s_t)}{\pi_{\text{old}}(a_t | s_t)}, \qquad
+L = -\min\big(\rho_t A_t, \ \text{clip}(\rho_t, 0.8, 1.2) \, A_t\big) + 0.5 \, (V(s_t) - R_t)^2 - 0.01 \, H(\pi)
+```
+
+The last term is an entropy bonus, which keeps the policy from becoming sure of itself
+too early. 4 epochs over each rollout in batches of 128, learning rate 3e-4, γ = 0.99,
+gradients clipped at 0.5 (`agents/ppo.py`, `agents/ppo_math.py`).
+
+### The planner (look-ahead with the game as a model)
+
+PPO and DQN are **model-free**: they never use the rules of the game, only the
+rewards. But we *have* the rules, so we can look ahead. Before every move the planner:
+
+1. takes the 3 moves the trained PPO policy likes most,
+2. for each one, copies the game, makes the move in the copy, and lets PPO play the
+   copy to the end (a *rollout*),
+3. makes the move whose copy ended with the most reward.
+
+This is *rollout policy improvement* (Tesauro and Galperin, 1996): the planner is
+never worse than PPO at choosing between those moves, as far as the copies are right.
+It is the same split as in AlphaZero, in a small form: a learned policy suggests moves
+and a search with the real rules checks them. The price is time: about 75 games in its
+head per real game (about 15 seconds instead of 0.2).
+
+**What the planner may know.** With random waves a player only sees the next wave.
+So in its copies the planner keeps the real next wave and draws new random waves for
+the rest (one new draw per move). An earlier version used the real future waves by
+mistake; result 8c shows how much that changed (`agents/planner.py`, and
+`tests/test_planning.py` checks it).
+
+### Learning from a teacher (imitation, then RL)
+
+In hard mode PPO from scratch never got better than greedy. So, as AlphaGo first
+learned from human games, the agent first copies a teacher (greedy), then PPO improves
+it (`agents/imitation.py`):
+
+- **Behaviour cloning** (`--imitate 1000`): greedy plays 1,000 games, and the actor is
+  trained to pick the same moves (cross-entropy over the legal moves, 20 epochs).
+- **DAgger** (`--dagger 3`, Ross et al., 2011): plain copying only sees boards from
+  the teacher's own games, so after one mistake the student is somewhere it has never
+  seen. In DAgger the *student* plays 500 games (half of `--imitate`), the teacher says what it would do on
+  every board the student reaches, these are added to the data, and the student is
+  trained again. 3 rounds.
+- **The critic is trained too** while copying, on the discounted rewards of those
+  games, so PPO does not start with a random critic.
+- **A copying loss that fades:** during the first half of PPO training (`--fade 0.5`)
+  0.5 × the copying loss is added to the PPO loss, going down to 0, so the first PPO
+  updates cannot throw the copy away.
+- **Expert iteration** (`--teacher <model>`, Anthony et al., 2017): the teacher is
+  the planner on top of a trained agent instead of greedy, the AlphaZero loop.
 
 ## How the experiments were run
 
 - Every experiment was trained with **3 seeds** (0, 1, 2). The numbers are the
-  mean ± standard deviation over the seeds.
+  mean ± standard deviation over the seeds, with the single seeds in brackets.
 - Every trained agent was tested on **100 games** with no random moves and seed 1000,
   so the test games were never seen in training. On a fixed map the game is
   deterministic, so a test there is really "does it win or not". On random maps the
@@ -172,9 +369,11 @@ steps, ε from 1 to 0.05 over the first 60% of the training. PPO: learning rate 
   300 games (standard error about 2.5 points).
 - Everything ran on a laptop CPU, 3 trainings at a time. One DQN run on random maps
   took about 6 hours, one PPO run about 35 minutes.
+- The list of every experiment and its settings is in `experiment_list.py`, and every
+  test result is in `results/evaluations.json` and `results/experiments/`.
 
 ```
-python run_experiments.py    # all 36 runs, skips the ones already done
+python run_experiments.py    # every run, skips the ones already done
 python summarize.py          # the tables and the charts below
 ```
 
@@ -519,6 +718,19 @@ The best agent stays **the planner on top of the DAgger PPO agent (8c)**.
 **Limits:** only 3 seeds, one board size, and DQN on random maps (and everything in
 hard mode) might need much longer training than we could run on a CPU.
 
+## What we would do next
+
+1. **A better planner.** It now imagines one random future per move and tries only 3
+   moves, each played to the end of the game. Averaging over several imagined futures
+   would pick moves that are good *on average*, not good for one lucky draw. Stopping
+   each copy after the next wave and using the critic's value for the rest would make
+   every check much cheaper, so it could try more moves. This needs no new training.
+2. **Longer training in hard mode.** The reward is very noisy when the waves change,
+   and 10,000 games on a CPU is a small budget for PPO.
+3. **More seeds and longer tests** for the results that are close to the noise.
+4. **More rounds of expert iteration**, with many more games per round than we could
+   afford: one round made things worse (result 9b).
+
 ## Project structure
 
 ```
@@ -530,7 +742,7 @@ td/                  the game
   legal.py           which placements are allowed
   coverage.py        tower range and coverage
   wave.py            plays a wave tick by tick
-  observation.py     the 14 board layers
+  observation.py     the board layers the networks see
   grid.py            the board: blocked cells, the path, action numbers, legal moves
   env.py             the environment: reset, step, waves, rewards
   render.py          the pygame window
@@ -545,16 +757,19 @@ agents/
   replay_buffer.py, dqn.py                DQN
   ppo.py, ppo_math.py   PPO and its formulas (GAE, clipped loss)
   planner.py         the planner: look-ahead in copies of the game
-  imitation.py       copy the greedy agent before RL (behaviour cloning)
+  imitation.py       copy a teacher before RL (behaviour cloning, DAgger, fading loss)
   scores.py          how much an agent likes each action (overlay, coach, planner)
   training.py        the play, train and evaluate loops
   loading.py         create, save and load agents
 train.py, evaluate.py, play.py, human_play.py
-run_experiments.py, summarize.py, charts.py, heatmaps.py, make_gif.py, learning_check.py
+experiment_list.py, run_experiments.py   every experiment and how to run it
+summarize.py, charts.py, heatmaps.py, make_gif.py, learning_check.py
 tests/               unit tests for the game, the agents and the learning
 models/experiments/  the trained model of every run
 results/             charts, heat maps, gifs, and the results of every run
 ```
+
+Every Python file is at most 120 lines.
 
 ## Team
 
@@ -574,8 +789,8 @@ python -m unittest -v
 
 36 tests: paths, legal placements, waves, random waves, observations, the agents,
 the action scores, the planner (it must not change the real game, and it must not know
-the future random waves), copying a teacher, DAgger,
-and a test that approximate Q-learning really improves with training.
+the future random waves), copying a teacher, DAgger, and a test that approximate
+Q-learning really improves with training.
 
 ## References
 
@@ -586,4 +801,7 @@ and a test that approximate Q-learning really improves with training.
 - Schulman et al., *High-Dimensional Continuous Control Using Generalized Advantage Estimation*, ICLR 2016.
 - Huang and Ontañón, *A Closer Look at Invalid Action Masking in Policy Gradient Algorithms*, FLAIRS 2022.
 - Tesauro and Galperin, *On-line Policy Improvement using Monte-Carlo Search*, NeurIPS 1996.
-- Silver et al., *Mastering the game of Go without human knowledge*, Nature 2017 (AlphaZero's predecessor, AlphaGo Zero).
+- Ross, Gordon and Bagnell, *A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning* (DAgger), AISTATS 2011.
+- Anthony, Tian and Barber, *Thinking Fast and Slow with Deep Learning and Tree Search* (expert iteration), NeurIPS 2017.
+- Silver et al., *Mastering the game of Go with deep neural networks and tree search*, Nature 2016 (AlphaGo).
+- Silver et al., *Mastering the game of Go without human knowledge*, Nature 2017 (AlphaGo Zero).

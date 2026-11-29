@@ -2,6 +2,7 @@
 #   python play.py --agent greedy --map open
 #   python play.py --agent random --map random --games 3
 #   python play.py --agent ppo --model models/experiments/ppo_random_seed0.pt --thoughts
+#   python play.py --agent planner --model models/experiments/ppo_random_dagger_seed0.pt --see-waves
 # --thoughts shows where the agent wants to build before every move.
 # Keys: up / down arrow = faster / slower, P = pause, T = thoughts on / off.
 
@@ -24,12 +25,15 @@ def main():
     parser.add_argument("--thoughts", action="store_true", help="show what the agent thinks")
     parser.add_argument("--fps", type=int, default=20)
     parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
+    parser.add_argument("--see-waves", action="store_true", help="for models trained with it")
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
 
     if args.seed is not None:
         random.seed(args.seed)
-    env = TowerDefenseEnv(args.map, seed=args.seed, random_waves=args.random_waves)
+    random_waves = args.random_waves or args.see_waves
+    env = TowerDefenseEnv(args.map, seed=args.seed, random_waves=random_waves,
+                          see_waves=args.see_waves)
     agent = load_agent(args.agent, env, args.model)
     view = GameView(env, fps=args.fps, title="Tower defense - " + args.agent)
     env.on_tick = view.on_tick
