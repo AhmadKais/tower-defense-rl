@@ -1,14 +1,16 @@
 # Drawing the game in a pygame window: the board on the left, a side panel on the right.
 # Keys: up arrow = faster, down arrow = slower, P = pause, T = show what the agent thinks.
 # Every game tick is drawn as a few frames, so the enemies move smoothly between cells.
+# The board is drawn as pixel art on a small surface, then made bigger (pixel_art.py).
+# Text, numbers and the agent's thoughts are drawn after that, at full size.
 
 import pygame
 
 from td.board import WaveEffects
-from td.decor import draw_ground, make_grass, make_vignette
+from td.decor import draw_ground, draw_hover, make_grass, make_vignette
 from td.overlay import draw_overlay
 from td.panel import draw_end_banner, draw_panel, make_fonts
-from td.sprites import CELL
+from td.sprites import CELL, LOW
 from td.units import draw_units
 
 PANEL = 300
@@ -35,6 +37,7 @@ class GameView:
         self.vignette = make_vignette(env.height, env.width)
         # the board is drawn on its own surface, so it can shake when the base is hit
         self.board = pygame.Surface((env.width * CELL, env.height * CELL))
+        self.low = pygame.Surface((env.width * LOW, env.height * LOW))
 
     def events(self):
         # handles quitting and the speed keys, returns the other events for the caller
@@ -69,13 +72,17 @@ class GameView:
             return
         env = self.env
         board = self.board
+        low = self.low
         self.frame += 1
-        draw_ground(board, env, self.grass, self.frame, self.effects.hurt > 0, hover)
+        draw_ground(low, env, self.grass, self.effects.hurt > 0)
+        draw_units(low, env, enemies, shots, progress, self.frame)
+        self.effects.draw_pieces(low)
+        pygame.transform.scale(low, board.get_size(), board)   # no smoothing: pixel art
+
+        draw_hover(board, env, hover)
         if self.thoughts is not None and self.show_thoughts and enemies is None:
             draw_overlay(board, env, self.thoughts, self.fonts["small"])
-
-        draw_units(board, env, self.effects, enemies, shots, progress, self.frame)
-        self.effects.draw(board, self.fonts["text"])
+        self.effects.draw_numbers(board, self.fonts["text"])
         board.blit(self.vignette, (0, 0))
         self.effects.draw_title(board, self.fonts["huge"])
 

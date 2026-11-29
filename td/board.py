@@ -1,6 +1,6 @@
 # Where an enemy is between two cells and which way it walks, and the effects of a
-# wave: the guns turning, explosions, floating numbers, the base being hit and the
-# "WAVE n" title at the start of a wave.
+# wave: pieces flying, floating numbers, the castle being hit and the "WAVE n" title
+# at the start of a wave.
 
 import math
 
@@ -26,7 +26,6 @@ def enemy_facing(path, enemy):
 
 class WaveEffects:
     def __init__(self):
-        self.aim = {}          # tower cell -> angle of its gun
         self.numbers = []      # floating "+1" and "-2"
         self.particles = Particles()
         self.hurt = 0          # frames left of the red, shaking base after a hit
@@ -40,10 +39,6 @@ class WaveEffects:
             self.wave_seen = env.wave
             self.title = f"WAVE {env.wave + 1}"
             self.title_frames = 45
-        for tower, cell in shots:
-            here = center(tower)
-            there = center(cell)
-            self.aim[tower] = math.atan2(there[1] - here[1], there[0] - here[0])
         for enemy in self.last_enemies:
             if enemy in enemies:
                 continue
@@ -60,22 +55,21 @@ class WaveEffects:
                 self.hurt = 12
         self.last_enemies = list(enemies)
 
-    def gun_angle(self, tower):
-        if tower in self.aim:
-            return self.aim[tower]
-        return -math.pi / 2   # pointing up before the first shot
-
     def shake(self):
         if self.hurt == 0:
             return (0, 0)
         return (int(4 * math.sin(self.hurt * 2.1)), int(3 * math.cos(self.hurt * 1.7)))
 
-    def draw(self, screen, font):
-        self.particles.draw(screen)
+    def draw_pieces(self, low):
+        self.particles.draw(low)
+
+    def draw_numbers(self, screen, font):
         still_running = []
         for number in self.numbers:
             age = number["age"]
             label = font.render(number["text"], True, number["color"])
+            shadow = font.render(number["text"], True, (34, 26, 30))
+            screen.blit(shadow, (number["x"] - 8, number["y"] - 26 - age))
             screen.blit(label, (number["x"] - 10, number["y"] - 28 - age))
             number["age"] += 1
             if number["age"] < 24:
@@ -89,7 +83,7 @@ class WaveEffects:
         if self.title_frames <= 0:
             return
         alpha = min(255, self.title_frames * 12, (45 - self.title_frames) * 25 + 40)
-        label = font.render(self.title, True, (255, 255, 255))
+        label = font.render(self.title, True, (246, 222, 150))
         shadow = font.render(self.title, True, (0, 0, 0))
         label.set_alpha(alpha)
         shadow.set_alpha(alpha // 2)

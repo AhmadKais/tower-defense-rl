@@ -749,10 +749,12 @@ td/                  the game
   observation.py     the board layers the networks see
   grid.py            the board: blocked cells, the path, action numbers, legal moves
   env.py             the environment: reset, step, waves, rewards
-  render.py          the pygame window
+  render.py          the pygame window: pixel art board, then text on top
+  pixel_art.py       pictures written as text (one letter per pixel), the pixel font
+  art_buildings.py, art_enemies.py   the pixel pictures: towers, palisades, castle, goblin, footman, ogre
   panel.py           the side panel
-  sprites.py, enemy_sprites.py   towers, walls, rocks, castle, enemies
-  decor.py, units.py, board.py, particles.py   ground, moving units and effects
+  sprites.py, enemy_sprites.py   drawing the buildings and the enemies
+  decor.py, units.py, board.py, particles.py   grass and road, moving units, arrows and effects
   overlay.py         "what the agent thinks" on the board
 agents/
   baselines.py       random and greedy

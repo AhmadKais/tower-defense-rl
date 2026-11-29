@@ -1,93 +1,66 @@
-# The pictures of the game, drawn with plain pygame shapes (no image files).
-# Every function gets the screen and the pixel position to draw at.
+# Drawing the buildings. The board pictures are drawn on the small board (LOW pixels
+# per cell), the hearts and the coin on the side panel at full size.
+# The pictures themselves are in art_buildings.py.
 
-import math
+from td.art_buildings import ARCHER, CAMP, CASTLE, COIN, HEART, ROCK, TOWER, WALL
+from td.pixel_art import PIXEL, blit_big, make_sprite, tinted
 
-import pygame
+CELL = 56              # one board cell on the screen, in screen pixels
+LOW = CELL // PIXEL    # one board cell on the small board, in art pixels
 
-CELL = 56
-
-GRASS = (58, 110, 64)
-GRASS_DARK = (50, 98, 56)
-ROAD = (150, 120, 82)
-ROAD_EDGE = (118, 92, 62)
-
-
-def draw_rock(screen, x, y):
-    points = [(x + 10, y + 42), (x + 6, y + 26), (x + 16, y + 12), (x + 34, y + 8),
-              (x + 48, y + 20), (x + 50, y + 40), (x + 36, y + 48)]
-    pygame.draw.polygon(screen, (96, 98, 104), points)
-    pygame.draw.polygon(screen, (125, 128, 134), points[1:5])
-    pygame.draw.polygon(screen, (60, 62, 68), points, 2)
+PICTURES = {"tower": TOWER, "archer": ARCHER, "wall": WALL, "rock": ROCK,
+            "castle": CASTLE, "camp": CAMP, "heart": HEART, "coin": COIN}
+made = {}   # the surfaces, made the first time they are needed
 
 
-def draw_wall(screen, x, y):
-    pygame.draw.rect(screen, (120, 72, 44), (x + 3, y + 3, CELL - 6, CELL - 6), border_radius=4)
-    brick = (182, 104, 62)
-    height = (CELL - 10) // 4
-    for row in range(4):
-        top = y + 5 + row * height
-        shift = 0
-        if row % 2 == 1:
-            shift = 12
-        left = x + 5 - shift
-        while left < x + CELL - 5:
-            start = max(left, x + 5)
-            end = min(left + 22, x + CELL - 5)
-            if end - start > 3:
-                pygame.draw.rect(screen, brick, (start, top, end - start - 2, height - 2))
-            left += 24
+def sprite(name):
+    if name not in made:
+        if name == "castle hit":
+            made[name] = tinted(sprite("castle"), (255, 40, 40))
+        elif name == "empty heart":
+            made[name] = tinted(sprite("heart"), (60, 60, 70))
+        else:
+            made[name] = make_sprite(PICTURES[name])
+    return made[name]
 
 
-def draw_tower(screen, center, angle, firing):
-    x, y = center
-    pygame.draw.circle(screen, (40, 44, 52), (x + 2, y + 4), 22)  # shadow
-    pygame.draw.rect(screen, (110, 116, 128), (x - 21, y - 21, 42, 42), border_radius=8)
-    pygame.draw.rect(screen, (70, 76, 88), (x - 21, y - 21, 42, 42), 2, border_radius=8)
-    pygame.draw.circle(screen, (60, 110, 210), (x, y), 14)
-    pygame.draw.circle(screen, (120, 170, 255), (x - 4, y - 4), 6)
-    end_x = x + math.cos(angle) * 22
-    end_y = y + math.sin(angle) * 22
-    pygame.draw.line(screen, (30, 40, 70), (x, y), (end_x, end_y), 7)
+def corner(cell):
+    # the top left art pixel of a cell on the small board
+    return (cell[1] * LOW, cell[0] * LOW)
+
+
+def draw_rock(low, cell):
+    low.blit(sprite("rock"), corner(cell))
+
+
+def draw_wall(low, cell):
+    low.blit(sprite("wall"), corner(cell))
+
+
+def draw_tower(low, cell, firing):
+    x, y = corner(cell)
+    low.blit(sprite("tower"), (x, y))
     if firing:
-        pygame.draw.circle(screen, (255, 240, 150), (int(end_x), int(end_y)), 6)
+        low.blit(sprite("archer"), (x + 6, y + 8))   # an archer in the window
 
 
-def draw_portal(screen, center, frame):
-    x, y = center
-    for i in range(4):
-        radius = 24 - i * 6 + int(2 * math.sin(frame * 0.15 + i))
-        color = (90 + i * 30, 40 + i * 20, 160 + i * 20)
-        pygame.draw.circle(screen, color, (x, y), max(radius, 3))
-    pygame.draw.circle(screen, (230, 210, 255), (x, y), 4)
+def draw_camp(low, cell):
+    low.blit(sprite("camp"), corner(cell))
 
 
-def draw_castle(screen, center, frame, hurt):
-    x, y = center
-    stone = (190, 190, 200)
+def draw_castle(low, cell, hurt):
+    name = "castle"
     if hurt:
-        stone = (240, 110, 110)
-    pygame.draw.rect(screen, stone, (x - 24, y - 12, 48, 34))
-    for i in range(4):
-        pygame.draw.rect(screen, stone, (x - 24 + i * 13, y - 21, 10, 10))
-    pygame.draw.rect(screen, (90, 90, 100), (x - 24, y - 12, 48, 34), 2)
-    pygame.draw.rect(screen, (70, 50, 40), (x - 7, y + 4, 14, 18), border_top_left_radius=7,
-                     border_top_right_radius=7)
-    pygame.draw.line(screen, (60, 60, 60), (x, y - 21), (x, y - 36), 2)
-    wave = int(3 * math.sin(frame * 0.2))
-    pygame.draw.polygon(screen, (220, 50, 50), [(x, y - 36), (x + 15, y - 32 + wave), (x, y - 28)])
+        name = "castle hit"
+    low.blit(sprite(name), corner(cell))
 
 
 def draw_heart(screen, x, y, filled):
-    color = (225, 60, 75)
+    name = "heart"
     if not filled:
-        color = (80, 80, 90)
-    pygame.draw.circle(screen, color, (x + 4, y + 4), 4)
-    pygame.draw.circle(screen, color, (x + 11, y + 4), 4)
-    pygame.draw.polygon(screen, color, [(x, y + 5), (x + 15, y + 5), (x + 7, y + 14)])
+        name = "empty heart"
+    blit_big(screen, sprite(name), x, y, 3)
 
 
 def draw_coin(screen, x, y):
-    pygame.draw.circle(screen, (180, 130, 20), (x + 8, y + 8), 9)
-    pygame.draw.circle(screen, (250, 205, 60), (x + 8, y + 8), 7)
-    pygame.draw.line(screen, (180, 130, 20), (x + 8, y + 4), (x + 8, y + 12), 2)
+    blit_big(screen, sprite("coin"), x, y, 3)

@@ -35,8 +35,8 @@ python play.py --agent ppo --map open --thoughts
    step by hand.
 3. `td/observation.py`: the 14 layers the networks see.
 
-- Skip the graphics files (`render.py`, `sprites.py`, `panel.py`, `board.py`,
-  `units.py`, ...). Nobody will ask about them.
+- Skip the graphics files (`render.py`, `pixel_art.py`, `art_*.py`, `sprites.py`,
+  `panel.py`, `board.py`, `units.py`, ...). Nobody will ask about them.
 - **Exercise:** in Python, create `TowerDefenseEnv("open")`, call `reset()`, take a
   few `step()`s and print `env.path`, `env.gold` and the reward.
 

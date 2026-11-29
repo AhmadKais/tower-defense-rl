@@ -32,8 +32,9 @@ def draw_overlay(board, env, scores, font):
             else:
                 shade.fill((255, 150, 50, int(40 + 150 * math.sqrt(wall))))
             board.blit(shade, (c * CELL, r * CELL))
-            percent = font.render(f"{int(100 * max(tower, wall))}", True, (255, 255, 255))
-            board.blit(percent, (c * CELL + 3, r * CELL + 2))
+            text = f"{int(100 * max(tower, wall))}"
+            board.blit(font.render(text, True, (34, 26, 30)), (c * CELL + 5, r * CELL + 4))
+            board.blit(font.render(text, True, (255, 255, 255)), (c * CELL + 3, r * CELL + 2))
     if best is None:
         return
     start = int(100 * scores[env.start_action])
@@ -41,7 +42,9 @@ def draw_overlay(board, env, scores, font):
     if best == env.start_action:
         text = "next: START THE WAVE"
     label = font.render(text, True, (255, 230, 90))
-    board.blit(label, (8, board.get_height() - 24))
+    y = board.get_height() - label.get_height() - 6
+    pygame.draw.rect(board, (34, 26, 30), (0, y - 4, label.get_width() + 16, label.get_height() + 10))
+    board.blit(label, (8, y))
     if best == env.start_action:
         return
     index = best % n
