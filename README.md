@@ -339,7 +339,9 @@ head per real game (about 15 seconds instead of 0.2).
 
 **What the planner may know.** With random waves a player only sees the next wave.
 So in its copies the planner keeps the real next wave and draws new random waves for
-the rest (one new draw per move). It does not use the `--see-waves` preview to draw
+the rest. With `--rollouts K` (in `evaluate.py`) it imagines K different futures per
+move, plays every candidate move in all K, and picks the best **average**, as the
+lesson 7 slide does with K episodes per action; the default is 1. It does not use the `--see-waves` preview to draw
 them; doing that would be a fair way to make it stronger. An earlier version used the real future waves by
 mistake, which made it look better than it is (`agents/planner.py`; now
 `tests/test_planning.py` checks it).

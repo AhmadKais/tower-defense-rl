@@ -44,6 +44,7 @@ def main():
     parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--see-waves", action="store_true", help="for models trained with it")
     parser.add_argument("--label", default=None, help="name in the results file")
+    parser.add_argument("--rollouts", type=int, default=1, help="planner: games per action")
     args = parser.parse_args()
 
     label = args.label
@@ -53,6 +54,8 @@ def main():
             label = os.path.splitext(os.path.basename(args.model))[0]
             if args.agent == "planner":  # not the same name as the PPO model alone
                 label = "planner_" + label
+                if args.rollouts > 1:
+                    label += "_rollouts" + str(args.rollouts)
     if args.see_waves:
         args.random_waves = True
     if args.random_waves:
@@ -62,7 +65,7 @@ def main():
         # seed 1000: the same test maps (and waves) for every agent
         env = TowerDefenseEnv(map_name, seed=1000, random_waves=args.random_waves,
                               see_waves=args.see_waves)
-        agent = load_agent(args.agent, env, args.model)
+        agent = load_agent(args.agent, env, args.model, args.rollouts)
         result = evaluate(env, agent, args.games)
         print(f"{label:28s} {map_name:7s} wins {result['win_rate']:4.0%}  "
               f"score {result['score']:6.1f}  waves {result['waves']:3.1f}  "

@@ -18,8 +18,8 @@ S....B
 
 class WatchedPlanner(PlannerAgent):
     # remembers the waves of every game it plays in its head
-    def __init__(self, base, candidates):
-        PlannerAgent.__init__(self, base, candidates=candidates)
+    def __init__(self, base, candidates, rollouts=1):
+        PlannerAgent.__init__(self, base, candidates=candidates, rollouts=rollouts)
         self.seen = []
 
     def finish_game(self, game):
@@ -66,6 +66,15 @@ class TestPlanner(unittest.TestCase):
         for waves in planner.seen:
             self.assertEqual(waves[0], env.waves[0])        # the next wave is shown
             self.assertNotEqual(waves[1:], env.waves[1:])   # the rest is drawn again
+
+    def test_several_rollouts_use_the_same_futures_for_every_action(self):
+        env = TowerDefenseEnv(SMALL, seed=0, random_waves=True)
+        shape = (env.n_channels, env.height, env.width)
+        planner = WatchedPlanner(PPOAgent(shape, env.n_actions), candidates=2, rollouts=3)
+        planner.act(env, env.get_observation())
+        self.assertEqual(len(planner.seen), 6)              # 2 actions x 3 futures
+        self.assertEqual(planner.seen[:3], planner.seen[3:])  # the same 3 for both
+        self.assertNotEqual(planner.seen[0], planner.seen[1])
 
     def test_fixed_waves_are_kept(self):
         env = TowerDefenseEnv(SMALL)

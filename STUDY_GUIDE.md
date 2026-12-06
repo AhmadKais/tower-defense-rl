@@ -814,15 +814,21 @@ perfect model: the game itself. So we can **simulate** moves before making them.
 Our planner is the **"Control via Monte-Carlo Simulation"** slide of lesson 7: given a
 model and a simulation policy, for each action simulate episodes from the current
 state, evaluate each action by its return, and pick the best. We use the trained PPO as
-the simulation policy, one simulated game per action, and only PPO's favourite actions
+the simulation policy, K simulated games per action (`rollouts`, 1 by default), and only PPO's favourite actions
 (MCTS, from the same lecture, would also grow a search tree; ours is the simpler
 version):
 
 1. Ask the trained PPO policy for its **3 favourite** legal actions. The policy prunes
    217 actions down to 3 worth checking.
 2. For each one: **copy the game**, make that move in the copy, then let PPO play the
-   copy to the end (the **rollout**) and add up the reward.
-3. Make the real move whose copy got the most reward.
+   copy to the end (the **rollout**) and add up the reward. With random waves this is
+   done K times, each time with other imagined future waves.
+3. Make the real move with the highest **mean return** over its K copies:
+   ```math
+   q(s, a) = rac{1}{K} \sum_{k=1}^{K} G^k, \qquad a^* = rg\max_a q(s, a)
+   ```
+   This is the formula on the slide. With fixed waves all K copies would play the same
+   game, so K = 1 is used.
 
 This is **policy improvement** by search: the planner is at least as good as its base
 policy if the rollouts are realistic, because it only switches from the policy's first
@@ -839,25 +845,26 @@ rest.
 
 [`agents/planner.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py):
 
-- [`act`, L62–76](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L62-L76):
+- [`act`, L65–87](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L65-L87):
   the 3 steps above. The candidates come from
   [`raw_scores` and `best_actions`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/scores.py#L15-L63)
   (PPO's probabilities, the 3 highest).
-- [`copy_game`, L44–50](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L44-L50):
+- [`copy_game`, L47–53](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L47-L53):
   `copy.deepcopy` of the whole environment. The drawing callback is taken off first
   because it can't be copied.
-- [`finish_game`, L52–60](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L52-L60):
+- [`finish_game`, L55–63](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L55-L63):
   the rollout, PPO with greedy actions until the copy ends.
-- [`imagine_waves`, L31–42](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L31-L42):
+- [`imagine_waves`, L34–45](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L34-L45):
   the fix for the leak. Fixed waves are part of the rules, so they are kept. With
-  random waves: the real waves up to `env.wave`, new draws after that. The same draw
-  is used for all 3 candidates of one move, so they are compared on the same imagined
-  future (a fair comparison).
-- [L26–29](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L26-L29):
+  random waves: the real waves up to `env.wave`, new draws after that. The same K
+  draws are used for all 3 candidates of one move, so they are compared on the same
+  imagined futures (a fair comparison).
+- [L30–32](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/planner.py#L30-L32):
   the planner's random generator uses a *text* seed, because a number could be the same
   as the game's seed and then the "new" waves would be the real ones again.
-- [`tests/test_planning.py` L61–70](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_planning.py#L61-L76)
-  checks that the imagined waves after the next one are not the real ones.
+- [`tests/test_planning.py` L60–77](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_planning.py#L60-L77)
+  checks that the imagined waves after the next one are not the real ones, and that
+  with K rollouts every candidate is tried on the same K futures.
 
 Known limit: the planner doesn't use the `--see-waves` information when it draws the
 imagined waves.
