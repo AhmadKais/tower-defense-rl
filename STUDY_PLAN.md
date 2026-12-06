@@ -69,15 +69,14 @@ python train.py --agent ppo --map open --episodes 300
 - **Questions:** why does DQN need a target network? What does the PPO clip protect
   against?
 
-## Day 6: hard mode, the planner and imitation (about 1.5 h)
+## Day 6: hard mode and the planner (about 1 h)
 
-1. `agents/planner.py`: 76 lines. Explain `imagine_waves`; it is the bug we fixed.
-2. `agents/imitation.py`: `teacher_games` (DAgger is its `student=` argument),
-   `copy_teacher` and `TeacherLoss`.
-3. `tests/test_planning.py`: the test that proves the planner can't see the future
+1. `agents/planner.py`: 76 lines. Compare `act` with the slide "Control via
+   Monte-Carlo Simulation" of lesson 7. Explain `imagine_waves`; it is the bug we fixed.
+2. `tests/test_planning.py`: the test that proves the planner can't see the future
    waves.
 
-- Then read README results 6 to 9 and conclusions 6 to 8.
+- Then read README results 5 to 7 and conclusions 5 to 7.
 
 ## Throughout
 

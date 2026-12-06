@@ -46,21 +46,15 @@ def main():
         names = args.only
     os.makedirs("results/experiments", exist_ok=True)
 
-    # runs with --teacher need the model of another run, so they go in a second round
-    first = []
-    second = []
+    jobs = []
     for experiment in names:
         for seed in SEEDS:
-            if "--teacher" in EXPERIMENTS[experiment]:
-                second.append((experiment, seed))
-            else:
-                first.append((experiment, seed))
-    print(f"{len(first) + len(second)} runs, {args.workers} at a time")
+            jobs.append((experiment, seed))
+    print(f"{len(jobs)} runs, {args.workers} at a time")
 
-    for jobs in [first, second]:
-        with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            for experiment, seed in jobs:
-                pool.submit(run_job, experiment, seed)
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for experiment, seed in jobs:
+            pool.submit(run_job, experiment, seed)
     print("all done, now run: python summarize.py")
 
 

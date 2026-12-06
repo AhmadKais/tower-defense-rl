@@ -28,7 +28,6 @@ class PPOAgent:
         self.reward_scale = reward_scale
         self.episodes = 0
         self.net = ActorCritic(obs_shape[0]).to(self.device)
-        self.extra_loss = None  # imitation.py uses it to keep copying a teacher
         self.optimizer = torch.optim.Adam(self.net.parameters(), lr=lr)
         self.clear()
 
@@ -102,8 +101,6 @@ class PPOAgent:
                 loss = ppo_loss(self.net, obs[idx], masks[idx], actions[idx],
                                 old_log_probs[idx], advantages[idx], returns[idx],
                                 self.clip, self.value_coef, self.entropy_coef)
-                if self.extra_loss is not None:
-                    loss = loss + self.extra_loss()
                 self.optimizer.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(self.net.parameters(), 0.5)

@@ -31,29 +31,6 @@ EXPERIMENTS = {
                         "--see-waves", "--extra-tests", "open", "unseen"],
     "dqn_open_seen": ["--agent", "dqn", "--map", "open", "--episodes", "3000", "--see-waves"],
     "ppo_open_seen": ["--agent", "ppo", "--map", "open", "--episodes", "3000", "--see-waves"],
-    # 7. the same, but PPO first copies the greedy agent (1000 games), then RL goes on
-    "ppo_random_teacher": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
-                           "--see-waves", "--imitate", "1000", "--extra-tests", "open", "unseen"],
-    "ppo_open_teacher": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
-                         "--see-waves", "--imitate", "1000"],
-    # 8. better copying: 3 DAgger rounds, the critic learns too, a fading copy loss
-    "ppo_random_dagger": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
-                          "--see-waves", "--imitate", "1000", "--dagger", "3",
-                          "--extra-tests", "open", "unseen"],
-    "ppo_open_dagger": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
-                        "--see-waves", "--imitate", "1000", "--dagger", "3"],
-    # 9. the same, but the copy loss only in the first 10% of PPO training
-    "ppo_random_dagger_fast": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
-                               "--see-waves", "--imitate", "1000", "--dagger", "3",
-                               "--fade", "0.1", "--extra-tests", "open", "unseen"],
-    "ppo_open_dagger_fast": ["--agent", "ppo", "--map", "open", "--episodes", "3000",
-                             "--see-waves", "--imitate", "1000", "--dagger", "3",
-                             "--fade", "0.1"],
-    # 10. expert iteration: copy the planner on top of the agent from 8 (same seed)
-    "ppo_random_expert": ["--agent", "ppo", "--map", "random", "--episodes", "10000",
-                          "--see-waves", "--imitate", "400", "--dagger", "2",
-                          "--teacher", "models/experiments/ppo_random_dagger_seed{seed}.pt",
-                          "--extra-tests", "open", "unseen"],
     # 4. ablations on the open map
     "dqn_open_small": ["--agent", "dqn", "--map", "open", "--episodes", "3000",
                        "--small-dqn"],

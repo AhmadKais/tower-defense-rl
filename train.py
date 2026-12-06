@@ -12,8 +12,7 @@ import random
 import numpy as np
 import torch
 
-from agents.imitation import start_from_teacher
-from agents.loading import LEARNERS, load_teacher, model_extension, new_agent
+from agents.loading import LEARNERS, model_extension, new_agent
 from agents.training import evaluate, print_progress, run_episode
 from td.env import TowerDefenseEnv
 from td.observation import CHANNEL_NAMES
@@ -37,10 +36,6 @@ def parse_args():
     parser.add_argument("--random-waves", action="store_true", help="a new mix of enemies every game")
     parser.add_argument("--see-waves", action="store_true",
                         help="random waves, and the agent sees all the waves to come")
-    parser.add_argument("--imitate", type=int, default=0, help="PPO first copies a teacher")
-    parser.add_argument("--dagger", type=int, default=0, help="DAgger rounds (with --imitate)")
-    parser.add_argument("--fade", type=float, default=0.5, help="part of RL with a copy loss")
-    parser.add_argument("--teacher", default=None, help="PPO model: copy the planner on it")
     parser.add_argument("--threads", type=int, default=None, help="cpu threads for torch")
     return parser.parse_args()
 
@@ -73,12 +68,6 @@ def main():
     test_map = args.test_map  # random maps are tested on other maps than in training
     if test_map is None:
         test_map = args.map
-    copied = None
-    if args.imitate > 0:
-        teacher = load_teacher(env, args.teacher)
-        start_from_teacher(agent, env, teacher, args.imitate, args.dagger,
-                           int(args.episodes * args.fade))
-        copied = evaluate(make_env(test_map, 1000, args), agent, args.test_games)
 
     log = []
     for episode in range(1, args.episodes + 1):
@@ -105,8 +94,6 @@ def main():
     result["seed"] = args.seed
     result["episodes"] = args.episodes
     result["test_map"] = test_map
-    if copied is not None:
-        result["after copying"] = copied
     for map_name in args.extra_tests:
         extra_env = make_env(map_name, 1000, args)
         extra = evaluate(extra_env, agent, args.test_games)

@@ -4,7 +4,6 @@
 import unittest
 
 from agents.baselines import GreedyAgent
-from agents.imitation import copy_teacher, learn_better_from_teacher, teacher_games
 from agents.planner import PlannerAgent
 from agents.ppo import PPOAgent
 from agents.scores import action_scores, best_actions
@@ -72,26 +71,6 @@ class TestPlanner(unittest.TestCase):
         env = TowerDefenseEnv(SMALL)
         planner = PlannerAgent(None)
         self.assertEqual(planner.imagine_waves(env), env.waves)
-
-
-class TestImitation(unittest.TestCase):
-    def test_copies_the_teacher(self):
-        env = TowerDefenseEnv(SMALL)
-        shape = (env.n_channels, env.height, env.width)
-        student = PPOAgent(shape, env.n_actions)
-        data = teacher_games(student, env, GreedyAgent(), 2)
-        copy_teacher(student, data, epochs=300)
-        obs = env.reset()
-        self.assertEqual(student.act(env, obs, greedy=True), GreedyAgent().act(env, obs))
-
-    def test_dagger_and_the_fading_copy_loss(self):
-        env = TowerDefenseEnv(SMALL)
-        shape = (env.n_channels, env.height, env.width)
-        student = PPOAgent(shape, env.n_actions, batch_size=4)
-        learn_better_from_teacher(student, env, GreedyAgent(), 2, 1, fade_episodes=10)
-        self.assertGreater(float(student.extra_loss()), 0.0)
-        student.episodes = 10  # after fade_episodes the copy loss is gone
-        self.assertEqual(student.extra_loss(), 0.0)
 
 
 if __name__ == "__main__":

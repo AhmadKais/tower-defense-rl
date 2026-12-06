@@ -2,7 +2,7 @@
 #   python play.py --agent greedy --map open
 #   python play.py --agent random --map random --games 3
 #   python play.py --agent ppo --model models/experiments/ppo_random_seed0.pt --thoughts
-#   python play.py --agent planner --model models/experiments/ppo_random_dagger_seed0.pt --see-waves
+#   python play.py --agent planner --model models/experiments/ppo_random_seed0.pt --map random
 # --thoughts shows where the agent wants to build before every move.
 # Keys: up / down arrow = faster / slower, P = pause, T = thoughts on / off.
 

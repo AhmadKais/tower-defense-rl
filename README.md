@@ -2,16 +2,14 @@
 
 A tower defense game written from scratch, where agents learn **where to build** walls
 and towers to stop waves of enemies, using only the reward of the game. We compare
-three model-free reinforcement learning methods, a model-based planner and learning
-from a teacher with a hand written strategy (and you can play it yourself):
+three model-free reinforcement learning methods and a model-based planner with a hand
+written strategy (and you can play it yourself):
 
 1. **Approximate Q-learning**: a linear model over features we designed
 2. **DQN**: a fully convolutional network that looks at the whole board
 3. **PPO**: an actor-critic network with the same input
 4. **Planner**: PPO plus look-ahead, it tries its best moves in a copy of the game
-   before choosing (the idea behind AlphaZero, in a small form)
-5. **Learning from a teacher**: behaviour cloning and DAgger, then PPO (the AlphaGo
-   recipe: first imitation, then reinforcement learning)
+   before choosing (control by Monte-Carlo simulation)
 
 | PPO (learned) | greedy strategy (hand written) |
 |---|---|
@@ -28,15 +26,17 @@ The question behind the project: **can RL learn to adapt, or does it only memori
 |---|---|---|
 | one fixed map, fixed waves | 0% wins | DQN and PPO: 100% on 2 of 3 seeds (a memorized perfect build) |
 | a new random map every game | 14% | PPO: **51%**, planner on PPO: **79%** |
-| hard mode: new map *and* new enemies every game (300 test games) | 16% | PPO alone: 19% (a tie); planner on PPO: **30%** |
+| hard mode: new map *and* new enemies every game | 14% | none beat it: planner on PPO 10% |
 
 - With fixed waves the networks find perfect defenses that the hand written rule
   never finds, and PPO trained on random maps carries its strategy to new maps.
-- When the enemies change every game, RL from scratch never beat the simple rule.
-  Copying the rule first (DAgger) and then training with PPO got to its level, and
-  look-ahead with the game rules on top clearly beats it.
-- We found and fixed a bug where our planner could see the future waves; it had
-  made the planner look 6 points better than it is (result 8c).
+- Looking ahead with the rules of the game (the planner) on top of PPO raises the
+  win rate on new maps from 51% to 79%.
+- When the enemies change every game, no learned agent beat the simple rule, not even
+  with a preview of all the waves to come. We report this negative result and what
+  we think causes it (results 6 and 7).
+- We found and fixed a bug where our planner could see the future waves; a unit test
+  now guards it.
 
 ## Contents
 
@@ -100,12 +100,12 @@ python human_play.py --map open --coach models/experiments/ppo_random_seed0.pt
 ```
 
 Hard mode, a new random mix of enemies every game: add `--random-waves` to any of
-these commands. Watch the best hard mode agent (result 8c), or train your own:
+these commands. For example, watch the planner in hard mode, or train your own agent:
 
 ```
-python play.py --agent planner --model models/experiments/ppo_random_dagger_seed0.pt --see-waves --map random
-python train.py --agent ppo --map random --episodes 10000 --see-waves --imitate 1000 --dagger 3 --name my_agent
-python evaluate.py --agent planner --model models/my_agent.pt --maps random open unseen --see-waves
+python play.py --agent planner --model models/experiments/ppo_random_waves_seed0.pt --random-waves --map random
+python train.py --agent ppo --map random --episodes 10000 --random-waves --name my_agent
+python evaluate.py --agent planner --model models/my_agent.pt --maps random open unseen --random-waves
 ```
 
 Train and test:
@@ -201,7 +201,12 @@ probability 0.
 | DQN | value based RL, deep | a convolutional network on the whole board, replay buffer, target network, double DQN |
 | PPO | policy based RL, deep | an actor-critic network with the same body as DQN, clipped updates, GAE |
 | planner | model-based planning | before every move: copy the game, try PPO's 3 favourite moves, let PPO play each copy to the end, keep the move with the most reward |
-| imitation + PPO | learning from a teacher, then RL | first copy greedy (behaviour cloning, DAgger), then PPO |
+
+Every method is from the course: the MDP and the Bellman equation (lessons 1–3),
+Monte Carlo and multi-step TD returns (lesson 4), ε-greedy and Q-learning (lesson 5),
+linear function approximation (lesson 6), planning with a model by Monte-Carlo
+simulation (lesson 7), policy gradients, actor-critic and trust regions (lesson 8), and
+DQN with experience replay, target networks and double Q-learning (lesson 9).
 
 ### Greedy (the hand written baseline)
 
@@ -287,18 +292,21 @@ rate 3e-4, γ = 0.99, rewards × 0.1, gradients clipped at 10 (`agents/dqn.py`,
 
 ### PPO
 
-PPO learns a **policy** π(a | s) (the actor: a softmax over the legal actions) and a
+PPO is the actor-critic of lesson 8 with a trust region. It learns a **policy**
+π(a | s) (the actor: a softmax over the legal actions) and a
 **value** V(s) (the critic: how much reward is still to come), with one network and two
 heads. It plays 1,024 steps with its current policy, then learns from them:
 
 1. **Advantages with GAE.** How much better each action turned out than the critic
-   expected, mixing short and long views with λ = 0.95:
+   expected. This is the λ-mix of multi-step returns (lesson 4) used for the
+   advantage, with λ = 0.95:
 
 ```math
 \delta_t = r_t + \gamma V(s_{t+1}) - V(s_t), \qquad A_t = \delta_t + \gamma \lambda A_{t+1}
 ```
 
-2. **The clipped objective.** The actor is pushed towards actions with A > 0 and away
+2. **The clipped objective**, PPO's simple form of the trust region of lesson 8 (keep
+   the new policy close to the old one). The actor is pushed towards actions with A > 0 and away
    from actions with A < 0, but the ratio between the new and the old policy may only
    move by ±20% per update, so one bad batch cannot destroy the policy:
 
@@ -323,37 +331,17 @@ rewards. But we *have* the rules, so we can look ahead. Before every move the pl
 
 This is *rollout policy improvement* (Tesauro and Galperin, 1996): the planner is
 never worse than PPO at choosing between those moves, as far as the copies are right.
-It is the same split as in AlphaZero, in a small form: a learned policy suggests moves
-and a search with the real rules checks them. The price is time: about 75 games in its
+It is the "control by Monte-Carlo simulation" of lesson 7, with PPO as the simulation
+policy and one simulated game per move: a learned policy suggests moves and a search
+with the real rules checks them. The price is time: about 75 games in its
 head per real game (about 15 seconds instead of 0.2).
 
 **What the planner may know.** With random waves a player only sees the next wave.
 So in its copies the planner keeps the real next wave and draws new random waves for
 the rest (one new draw per move). It does not use the `--see-waves` preview to draw
 them; doing that would be a fair way to make it stronger. An earlier version used the real future waves by
-mistake; result 8c shows how much that changed (`agents/planner.py`, and
+mistake, which made it look better than it is (`agents/planner.py`; now
 `tests/test_planning.py` checks it).
-
-### Learning from a teacher (imitation, then RL)
-
-In hard mode PPO from scratch never got better than greedy. So, as AlphaGo first
-learned from human games, the agent first copies a teacher (greedy), then PPO improves
-it (`agents/imitation.py`):
-
-- **Behaviour cloning** (`--imitate 1000`): greedy plays 1,000 games, and the actor is
-  trained to pick the same moves (cross-entropy over the legal moves, 20 epochs).
-- **DAgger** (`--dagger 3`, Ross et al., 2011): plain copying only sees boards from
-  the teacher's own games, so after one mistake the student is somewhere it has never
-  seen. In DAgger the *student* plays 500 games (half of `--imitate`), the teacher says what it would do on
-  every board the student reaches, these are added to the data, and the student is
-  trained again. 3 rounds.
-- **The critic is trained too** while copying, on the discounted rewards of those
-  games, so PPO does not start with a random critic.
-- **A copying loss that fades:** during the first half of PPO training (`--fade 0.5`)
-  0.5 × the copying loss is added to the PPO loss, going down to 0, so the first PPO
-  updates cannot throw the copy away.
-- **Expert iteration** (`--teacher <model>`, Anthony et al., 2017): the teacher is
-  the planner on top of a trained agent instead of greedy, the AlphaZero loop.
 
 ## How the experiments were run
 
@@ -368,8 +356,7 @@ it (`agents/imitation.py`):
 - **How much a result can move by chance:** with 100 test games a win rate has a
   standard error of about 4 points (for win rates around 15 to 30%). So a difference of
   less than about 10 points between two agents is not evidence of anything, and
-  we say so where it happens. The most important hard mode numbers were tested again on
-  300 games (standard error about 2.5 points).
+  we say so where it happens.
 - Everything ran on a laptop CPU, 3 trainings at a time. One DQN run on random maps
   took about 6 hours, one PPO run about 35 minutes.
 - The list of every experiment and its settings is in `experiment_list.py`, and every
@@ -377,7 +364,7 @@ it (`agents/imitation.py`):
 
 ```
 python run_experiments.py    # every training run, skips the ones already done
-python run_evaluations.py    # every test in results/evaluations.json (planner, 300 games)
+python run_evaluations.py    # every test in results/evaluations.json (the planner)
 python summarize.py          # the tables and the charts below
 ```
 
@@ -483,10 +470,9 @@ Looking ahead raises the win rate from 51% to 79%, and every seed improved (53 �
 the simulation catches its mistakes. The price is time: the planner plays about 75
 games in its head per real game, so one game takes about 15 seconds instead of 0.2.
 
-This is the same split as in AlphaZero: a learned policy suggests moves, and search
-with the real rules checks them. It only works because we have a perfect simulator of
-our own game. The planner is never used for training here; using its better moves as
-training targets for PPO (like AlphaZero does) is a natural next step.
+This is control by Monte-Carlo simulation (lesson 7): a learned policy suggests moves,
+and simulations with the real rules check them. It only works because we have a
+perfect simulator of our own game.
 
 ### 6. Hard mode: random waves
 
@@ -517,17 +503,15 @@ Why we think it happens:
   rule does well.
 - The look-ahead helps a little (PPO 5% → planner 10% on random maps), but it only
   checks the moves that the weak PPO policy suggests, and it does not know the waves
-  after the next one either (it imagines new random ones, see 8c).
+  after the next one either (it imagines new random ones).
 
-Longer training, the whole list of waves in the input, or training PPO on the
-planner's moves are the obvious next steps.
+Longer training and the whole list of waves in the input are the obvious next
+steps. Result 7 tries the second.
 
-### 7. Making hard mode learnable
+### 7. Showing the agent all the waves to come
 
-We tried two changes, each with the same training budget as in result 6.
-
-**a) Show the agent all the waves to come** (`--see-waves`). Three more input grids
-give the danger of all remaining waves, one per enemy type, with the extra health of
+With the same training budget as in result 6, `--see-waves` adds three more input grids
+with the danger of all remaining waves, one per enemy type, with the extra health of
 later waves included. Before, the agent only saw the next wave.
 
 | agent | only the next wave | all the waves to come |
@@ -540,149 +524,6 @@ later waves included. Before, the agent only saw the next wave.
 PPO improved a little, DQN got worse, and nothing beat greedy. More information alone
 is not enough: the agent still has to find a decent defense from random moves, and with
 waves that change every game the reward is too noisy for that.
-
-**b) Learn from a teacher first** (`--see-waves --imitate 1000`, `agents/imitation.py`).
-The greedy agent plays 1000 games and the PPO actor is trained to pick the same moves
-(behaviour cloning, like AlphaGo first learned from human games). Then normal PPO
-training goes on from there.
-
-| agent | greedy | PPO right after copying | after PPO training |
-|---|---|---|---|
-| open map, 3000 games | 17%, score 93 | 17%, score 93 | **26% ± 3 (26 / 23 / 28), score 115** |
-| random maps, 10000 games | 14%, score 91 | 7% ± 1, score 68 | 10% ± 2 (12 / 8 / 9), score 75 |
-| same agent, tested on the open map | 17%, score 93 | – | **29% ± 2 (29 / 28 / 31), score 126** |
-| same agent, tested on the unseen map | 9% | – | 6% ± 3 (3 / 9 / 6), score 59 |
-
-On the open map the copy plays exactly like greedy, and reinforcement learning then
-improves it with every seed, to 26% wins: **the first agent that beats greedy in hard
-mode** (greedy wins 16% of the open map in a longer test of 300 games, and every seed
-is above that). The agent trained on random maps also beats greedy on the open map (29%), but
-not on new random maps: copying greedy across many different maps is harder (only 7%
-right after copying, against greedy's 14%), and 10000 games of PPO raise that to 10%,
-not above greedy.
-
-So the teacher gives PPO a good starting point, and RL makes it better than its
-teacher where the copy was good. This is the full AlphaGo recipe: first imitation,
-then reinforcement learning (and in result 5, search on top).
-
-### 8. Better copying, and the planner on top
-
-**a) The planner on top of the agent from 7b.** No new training, only the look-ahead
-of result 5 (`evaluate.py --agent planner --see-waves`):
-
-| map | greedy | PPO from 7b | **PPO from 7b + planner** |
-|---|---|---|---|
-| new random maps | 14%, score 91 | 10% ± 2, score 75 | 18% ± 6 (25 / 14 / 16), score 97 |
-| open map | 17%, score 93 | 29% ± 2, score 126 | **37% ± 8 (46 / 31 / 34), score 142** |
-| unseen map | 9% | 6% ± 3, score 59 | 10% ± 2 (9 / 12 / 10), score 72 |
-
-The look-ahead clearly helps on the open map (29% → 37%). On new random maps and on
-the unseen map it is within the noise of greedy.
-
-**b) Copying better** (`--imitate 1000 --dagger 3`). Three changes to 7b, together:
-
-- *DAgger*: after the first copy the student plays 500 games, 3 times, and the teacher
-  says what it would do on every board the student reaches. Plain copying only sees
-  boards from the teacher's own games; one mistake and the student is somewhere it
-  has never seen.
-- The critic also learns the value of each board while copying, so PPO does not start
-  with a random critic.
-- A copying loss stays in the PPO loss and fades to 0 over the first half of training,
-  so the first PPO updates cannot throw the copy away.
-
-| agent | after copying | after PPO training |
-|---|---|---|
-| random maps, 7b (plain copy) | 7% ± 1, score 68 | 10% ± 2, score 75 |
-| random maps, DAgger | 10% ± 3, score 70 | **19% ± 2 (20 / 17 / 19), score 83** |
-| same agent, on the open map | – | **44% ± 19 (33 / 33 / 66), score 144** |
-| same agent, on the unseen map | – | 9% ± 2 (7 / 11 / 9), score 80 |
-| open map, 7b (plain copy) | 17%, score 93 | 26% ± 3, score 115 |
-| open map, DAgger | 17%, score 93 | 17% ± 1 (18 / 17 / 17), score 94 |
-
-Copying is a little better with DAgger (10% instead of 7% right after copying) and after
-PPO training the agent wins 19% of new random maps against greedy's 14%. That looked
-like a win over greedy, so we tested it again on 300 games: **19% ± 2 against 16%
-for greedy, with a lower score (82 against 90)**. That is a tie, not a win. On the
-open map it wins 44% (greedy 16%), but one seed (66%) carries most of it. It ties
-greedy on the unseen map (8% against 9% on 300 games).
-
-On the open map alone it did not work: all three seeds stayed exactly at greedy's
-level. There the copy is already perfect, the copying loss holds PPO close to it for
-1500 games, and by then the policy is too sure of itself to explore. The plain copy
-of 7b, which is free to move away from greedy at once, is better there (26%). So the
-extra help is useful when the copy is poor (many different maps) and gets in the way
-when it is already good.
-
-**c) The planner on top of the DAgger agent.** This is our headline hard mode result,
-so it was tested on **300 games** per map and seed, and greedy and the DAgger agent
-alone on the same 300 games:
-
-| map | greedy | DAgger PPO | **planner on DAgger PPO** |
-|---|---|---|---|
-| new random maps | 16%, score 90 | 19% ± 2 (19 / 16 / 21), score 82 | **30% ± 1 (31 / 29 / 29), score 109** |
-| open map | 16%, score 96 | 44% ± 19 (35 / 31 / 66), score 145 | **61% ± 4 (60 / 57 / 65), score 170** |
-| unseen map | 9%, score 79 | 8% ± 1 (7 / 9 / 8), score 77 | 10% ± 0 (10 / 10 / 10), score 74 |
-
-The planner nearly doubles greedy's wins on new random maps and almost quadruples
-them on the open map, with every seed, well beyond the noise (about 2.5 points at 300
-games). A better policy makes the look-ahead better too, because the planner only
-tries the moves the policy likes most. On the unseen map nothing we tried beats
-greedy: spawn and base in opposite corners give a long path that the agents never
-learned to use.
-
-**A bug we found and fixed.** The first version of the planner played its copies of
-the game with the *real* future waves of that game, which a player cannot know (only
-the next wave is shown). Now the planner keeps the next wave and draws new random
-waves for the rest (`agents/planner.py`, and a test that checks it). On the same
-games, knowing the future had been worth about 6 points:
-
-| map | planner that saw the real future waves | honest planner |
-|---|---|---|
-| new random maps | 36% ± 3 (35 / 34 / 40), score 122 | 30% ± 1, score 109 |
-| open map | 67% ± 2 (66 / 65 / 70), score 176 | 61% ± 4, score 170 |
-| unseen map | 12% ± 1 (12 / 12 / 11), score 85 | 10% ± 0, score 74 |
-
-Every planner number in this README comes from the honest planner. With fixed waves
-(result 5) the waves are part of the rules, so there was nothing to hide there.
-
-### 9. Two ideas that did not help
-
-**a) A shorter copy loss** (`--fade 0.1`: only in the first 10% of PPO training, not
-50%). The idea was to fix the open map, where the agent of 8b stayed at greedy's level.
-
-| agent | copy loss in 50% of training (8b) | in 10% of training |
-|---|---|---|
-| open map | 17% ± 1, score 94 | 24% ± 13 (39 / 17 / 17), score 107 |
-| random maps | 19% ± 2, score 83 | 17% ± 1 (16 / 18 / 17), score 82 |
-| same agent, on the open map | 44% ± 19, score 144 | 49% ± 13 (35 / 50 / 61), score 153 |
-| same agent, on the unseen map | 9% ± 2, score 80 | 9% ± 2 (8 / 11 / 9), score 78 |
-
-On the open map one seed got away from greedy (39%), the other two did not. Everything
-else is within the noise. The plain copy of 7b (26% on the open map) is still the best
-way to start from greedy when the copy is already perfect.
-
-**b) Expert iteration: learn from the planner instead of from greedy**
-(`--imitate 400 --dagger 2 --teacher <model>`). This is the AlphaZero loop: the agent
-copies the (honest) planner of 8c, PPO trains it further, and the planner on top of
-the new agent should be stronger again. 100 test games:
-
-| agent | new random maps | open map | unseen map |
-|---|---|---|---|
-| copy of the planner, before PPO | 17% ± 2 (19 / 16 / 17), score 76 | – | – |
-| after PPO training | 17% ± 1 (17 / 17 / 18), score 76 | 37% ± 11 (33 / 29 / 49), score 134 | 3% ± 5 (0 / 9 / 0), score 13 |
-| planner on top of it | 24% ± 1 (25 / 23 / 23), score 100 | 65% ± 1 (64 / 66 / 65), score 173 | 2% ± 1 (2 / 2 / 1), score 18 |
-| for comparison: planner on 8b (300 games) | **30% ± 1, score 109** | **61% ± 4, score 170** | **10% ± 0, score 74** |
-
-One round of the loop made things worse. Copying the planner starts higher than
-copying greedy (17% against 10% right after copying), but the copy reaches only about
-half of the planner's 30%: the planner looks ahead in the game and a network without
-look-ahead cannot fully copy that from 400 games. PPO then did not improve it at all,
-and on the unseen map it collapsed (score 13 against 77 for the DAgger agent). Our
-guess is that a copy of a strong but noisy teacher made from few games over-fits to the
-random maps it saw. AlphaZero runs the loop for many rounds with millions of games;
-with our budget one round was not enough.
-
-The best agent stays **the planner on top of the DAgger PPO agent (8c)**.
 
 ### Does it really learn?
 
@@ -708,16 +549,13 @@ The best agent stays **the planner on top of the DAgger PPO agent (8c)**.
    useful than letting a network learn from the raw board.
 5. Learning and planning work best together: PPO alone wins 51% of new maps, PPO plus
    a short look-ahead with the game rules wins 79%.
-6. When the enemies change every game (hard mode), learning from scratch did not beat
-   the greedy rule, even when the agent could see all the waves to come. Starting from
-   a copy of greedy and then using RL did on the open map (26% wins against 16%). On
-   new random maps the RL agent alone only ties greedy (19% against 16% on 300 games);
-   with the planner on top it clearly beats it (30% against 16%). On the unseen map no
-   agent beat greedy in hard mode.
-7. Not every good idea helped: a shorter copy loss and one round of expert iteration
-   (copying the planner) did not beat that agent with our training budget.
-8. Check what the agent is allowed to know. Our first planner secretly used the real
-   future waves and looked 6 points better than it is; a unit test now guards this.
+6. When the enemies change every game (hard mode), no learned agent beat the greedy
+   rule, even when it could see all the waves to come, and the look-ahead did not
+   change that (planner 10% against greedy's 14% on new random maps). With waves that
+   change every game the reward is much noisier, and our training budget was not
+   enough. This is a negative result, and we report it as one.
+7. Check what the agent is allowed to know. Our first planner secretly used the real
+   future waves and looked better than it is; a unit test now guards this.
 
 **Limits:** only 3 seeds, one board size, and DQN on random maps (and everything in
 hard mode) might need much longer training than we could run on a CPU.
@@ -732,8 +570,6 @@ hard mode) might need much longer training than we could run on a CPU.
 2. **Longer training in hard mode.** The reward is very noisy when the waves change,
    and 10,000 games on a CPU is a small budget for PPO.
 3. **More seeds and longer tests** for the results that are close to the noise.
-4. **More rounds of expert iteration**, with many more games per round than we could
-   afford: one round made things worse (result 9b).
 
 ## Project structure
 
@@ -763,13 +599,12 @@ agents/
   replay_buffer.py, dqn.py                DQN
   ppo.py, ppo_math.py   PPO and its formulas (GAE, clipped loss)
   planner.py         the planner: look-ahead in copies of the game
-  imitation.py       copy a teacher before RL (behaviour cloning, DAgger, fading loss)
   scores.py          how much an agent likes each action (overlay, coach, planner)
   training.py        the play, train and evaluate loops
   loading.py         create, save and load agents
 train.py, evaluate.py, play.py, human_play.py
 experiment_list.py, run_experiments.py   every training run and how to run it
-run_evaluations.py   every test of results/evaluations.json (the planner, the 300 game tests)
+run_evaluations.py   every test of results/evaluations.json (the planner)
 summarize.py, charts.py, heatmaps.py, make_gif.py, learning_check.py
 tests/               unit tests for the game, the agents and the learning
 models/experiments/  the trained model of every run
@@ -779,8 +614,8 @@ results/             charts, heat maps, gifs, and the results of every run
 Every Python file is at most 120 lines. To learn the code, follow
 [STUDY_PLAN.md](STUDY_PLAN.md): the files in the order to read them, with questions
 to check yourself. [STUDY_GUIDE.md](STUDY_GUIDE.md) explains the theory behind
-every part (MDPs, BFS, Q-learning, DQN, PPO, planning, imitation) and links each
-idea to the lines of code that do it.
+every part (MDPs, BFS, Q-learning, DQN, PPO, planning) with the course lesson it
+comes from, and links each idea to the lines of code that do it.
 
 ## Team
 
@@ -798,10 +633,10 @@ idea to the lines of code that do it.
 python -m unittest -v
 ```
 
-37 tests: paths, legal placements, waves, random waves, observations, the agents,
+35 tests: paths, legal placements, waves, random waves, observations, the agents,
 the action scores, the planner (it must not change the real game, and it must not know
-the future random waves), copying a teacher, DAgger, and a test that approximate
-Q-learning really improves with training.
+the future random waves), and a test that approximate Q-learning really improves with
+training.
 
 ## References
 
@@ -812,7 +647,4 @@ Q-learning really improves with training.
 - Schulman et al., *High-Dimensional Continuous Control Using Generalized Advantage Estimation*, ICLR 2016.
 - Huang and Ontañón, *A Closer Look at Invalid Action Masking in Policy Gradient Algorithms*, FLAIRS 2022.
 - Tesauro and Galperin, *On-line Policy Improvement using Monte-Carlo Search*, NeurIPS 1996.
-- Ross, Gordon and Bagnell, *A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning* (DAgger), AISTATS 2011.
-- Anthony, Tian and Barber, *Thinking Fast and Slow with Deep Learning and Tree Search* (expert iteration), NeurIPS 2017.
-- Silver et al., *Mastering the game of Go with deep neural networks and tree search*, Nature 2016 (AlphaGo).
-- Silver et al., *Mastering the game of Go without human knowledge*, Nature 2017 (AlphaGo Zero).
+- The course slides, lessons 1–9 (from the DeepMind x UCL Reinforcement Learning Lecture Series, 2021).

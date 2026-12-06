@@ -5,6 +5,11 @@ theory, then shows where it is in the code (the links open the exact lines on Gi
 At the end of each part there are questions to check yourself, with the answers hidden
 under "answer".
 
+Every part starts with **Course:**, the lesson of the course it comes from, so you
+can go back to the slides. A few small implementation details are not in the slides;
+they are marked **(not in the slides)** with a one-line explanation you can give if
+the lecturer asks.
+
 [STUDY_PLAN.md](STUDY_PLAN.md) says in what order to read the files; this guide says
 *why* the code is the way it is. The numbers in the results come from the
 [README](README.md#results).
@@ -21,14 +26,15 @@ under "answer".
 8. [Policy gradients and PPO](#part-8-policy-gradients-and-ppo)
 9. [The training loop and testing](#part-9-the-training-loop-and-testing)
 10. [Model based planning: the planner](#part-10-model-based-planning-the-planner)
-11. [Learning from a teacher: behaviour cloning, DAgger, expert iteration](#part-11-learning-from-a-teacher-behaviour-cloning-dagger-expert-iteration)
-12. [How the experiments were run](#part-12-how-the-experiments-were-run)
-13. [The other scripts, the graphics and the tests](#part-13-the-other-scripts-the-graphics-and-the-tests)
-14. [Cheat sheet: concept → file](#part-14-cheat-sheet-concept--file)
+11. [How the experiments were run](#part-11-how-the-experiments-were-run)
+12. [The other scripts, the graphics and the tests](#part-12-the-other-scripts-the-graphics-and-the-tests)
+13. [Cheat sheet: concept → file and lesson](#part-13-cheat-sheet-concept--file-and-lesson)
 
 ---
 
 ## Part 1: The game as a Markov decision process
+
+**Course:** lessons 1–3 (the RL problem, MDPs, returns, discounting, the Bellman equation). Partial observability is mentioned in lesson 1.
 
 ### Theory
 
@@ -144,6 +150,8 @@ games it never saw) or only **memorizes** one build.
 
 ## Part 2: The rules in code: paths, legal moves, waves
 
+**Course:** this part is the game, not RL. BFS is a standard graph algorithm **(not in the slides)**. Action masking is **(not in the slides)** either: it only means that the agent chooses among the legal moves.
+
 ### Theory: breadth-first search (BFS)
 
 Enemies always walk the **shortest path** from the spawn to the base, so the path
@@ -244,6 +252,8 @@ enemies past the same towers twice.
 
 ## Part 3: What the agent sees: the observation
 
+**Course:** the state and its features (lesson 6, function approximation) and the inputs of deep RL agents (lesson 9).
+
 ### Theory
 
 The network doesn't get Python objects but an **observation tensor**. A good
@@ -303,6 +313,8 @@ adds them, so the observation has 17 channels.
 
 ## Part 4: Baselines: random and greedy
 
+**Course:** no RL theory is needed here. Greedy is a hand written rule that looks one move ahead.
+
 ### Theory
 
 A **baseline** is a simple agent we compare with. Without one, "PPO wins 51%" means
@@ -356,6 +368,8 @@ find a plan whose reward comes only after several steps. That is the gap RL fill
 ---
 
 ## Part 5: Value based RL: Q-learning and approximate Q-learning
+
+**Course:** lesson 4 (TD learning), lesson 5 (ε-greedy, Q-learning, on- and off-policy), lesson 6 (linear function approximation with features).
 
 ### Theory: value functions and the Bellman equation
 
@@ -473,6 +487,8 @@ which learn their own features from the raw board.
 
 ## Part 6: The neural network
 
+**Course:** lesson 9 (deep RL: a neural network as the function approximator, convolutional networks for images). Dilated convolutions and global average pooling are **(not in the slides)**: they are just ways to let every cell see the whole board.
+
 ### Theory: convolutional networks
 
 A **convolution** slides a small filter (3 × 3 here) over the board. The same weights
@@ -527,6 +543,8 @@ never won: **capacity matters**.
 
 ## Part 7: DQN
 
+**Course:** lesson 9 (experience replay, target networks, double Q-learning) and lesson 5 (double Q-learning). The Huber loss, the Adam optimizer and gradient clipping are **(not in the slides)**: standard deep learning details from the DQN paper.
+
 ### Theory
 
 **DQN** (Deep Q-Network, Mnih et al. 2015) is Q-learning with a neural network as
@@ -577,8 +595,9 @@ And one improvement:
   - L88: plain DQN (the `--no-double` ablation).
   - L89: `target = r + γ (1 − done) next_value`. `(1 − done)` drops the future at the
     end of the game.
-  - L91: the **Huber loss** (`smooth_l1_loss`): squared for small errors and linear for
-    big ones, so a few huge errors can't blow up the gradient.
+  - L91: the **Huber loss** (`smooth_l1_loss`) **(not in the slides)**: the squared TD
+    error of the slides for small errors, but linear for big ones, so a few huge
+    errors can't blow up the gradient.
   - L94: **gradient clipping** to norm 10, for the same reason.
   - `torch.no_grad()` (L80) means the target is a constant: no gradient flows through
     it, as in the formula.
@@ -607,6 +626,8 @@ overestimation seems small.
 
 ## Part 8: Policy gradients and PPO
 
+**Course:** lesson 8 (policy gradients, REINFORCE, the baseline, the softmax policy, actor-critic, the advantage, trust regions; the slide names PPO) and lesson 4 (mixing multi-step returns with λ, which is what GAE does). The exact clip formula and the entropy bonus are **(not in the slides)**; both are explained below.
+
 ### Theory: learning the policy directly
 
 Value-based methods learn $Q$ and then act on it. **Policy gradient** methods learn the
@@ -627,7 +648,7 @@ baseline. Our `ActorCritic` network has both heads (Part 6).
 
 **Masked softmax**: the policy is a softmax over the logits. Setting the logits of
 illegal actions to −10⁹ makes their probability 0
-([`ppo.py` L44–48](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L44-L48)).
+([`ppo.py` L44–48](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L43-L47)).
 
 ### Theory: GAE (generalized advantage estimation)
 
@@ -644,20 +665,25 @@ A_t = \delta_t + \gamma \lambda (1 - d_t) A_{t+1}
 ```
 
 $\lambda = 0$ gives the TD error, $\lambda = 1$ gives Monte Carlo. We use
-$\lambda = 0.95$. It is computed **backwards** through the rollout. The **return
+$\lambda = 0.95$. This is the same idea as the mixed multi-step returns of lesson 4
+(an exponentially weighted mix of 1-step, 2-step, ... returns), applied to the advantage. It is computed **backwards** through the rollout. The **return
 target** for the critic is $A_t + V(s_t)$.
 
 Code: [`compute_advantages`, `agents/ppo_math.py` L12–26](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo_math.py#L12-L26).
 `delta` (L22) and `running` (L23) are the two formulas exactly. `not_done` stops the
 sum from crossing into the next game. `last_value` is $V$ of the state after the last
 step of the rollout (0 if the game ended there), see
-[`learn`, `ppo.py` L82–86](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L82-L86).
+[`learn`, `ppo.py` L81–85](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L81-L85).
 
 ### Theory: PPO, the clipped objective
 
 The policy gradient is only correct near the policy that collected the data. One big
-step can ruin the policy, and then the new data is bad too. **PPO** (Schulman et al.
-2017) keeps each update small. With the **probability ratio**
+step can ruin the policy, and then the new data is bad too (lesson 8: "bad policies
+lead to bad data"). Lesson 8's answer is a **trust region**: keep the new policy close
+to the old one, for example by maximizing $J(\theta) - \eta \, \text{KL}(\pi_\text{old} \| \pi_\theta)$.
+The slide names TRPO and PPO as methods that do this. **PPO** (Schulman et al. 2017)
+does it in a simpler way, with a clip instead of the KL term. With the **probability
+ratio**
 
 ```math
 \rho_t(\theta) = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_\text{old}}(a_t \mid s_t)}
@@ -680,7 +706,8 @@ The full loss adds the critic and an **entropy bonus**:
 L = L^\text{clip} + c_v \left(V_\theta(s_t) - G_t\right)^2 - c_e \, H\!\left(\pi_\theta(\cdot \mid s_t)\right)
 ```
 
-The entropy $H$ is high when the policy is unsure. Rewarding it a little ($c_e = 0.01$)
+The entropy $H$ **(not in the slides)** is high when the policy is unsure (all actions
+about equally likely) and 0 when it is certain. Rewarding it a little ($c_e = 0.01$)
 keeps the policy from becoming certain too early, which keeps it **exploring**. PPO
 explores by sampling from its own policy, not with ε.
 
@@ -691,19 +718,17 @@ explores by sampling from its own policy, not with ε.
   the clip (L35), the min and the minus sign (L36), the critic MSE (L37), the entropy
   (L38), all together with $c_v = 0.5$, $c_e = 0.01$ (L39).
 - [`PPOAgent`, `agents/ppo.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py):
-  - [`sample`, L57–63](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L57-L63):
+  - [`sample`, L56–62](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L56-L62):
     samples an action and returns what PPO must remember: $\log \pi_\text{old}(a|s)$,
     $V(s)$ and the mask.
-  - [`remember`, L65–72](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L65-L72):
+  - [`remember`, L64–71](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L64-L71):
     adds the step to the **rollout**.
-  - [`learn`, L81–111](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L81-L111):
+  - [`learn`, L80–108](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L80-L108):
     when the rollout has 1024 steps: compute the advantages, **normalize** them to mean
-    0 and std 1 (L88, makes the step size the same whatever the reward size), then 4
-    epochs of shuffled mini-batches of 128 (L98–110), with gradient clipping to 0.5.
-    Then it **throws the rollout away** (L111).
-  - `extra_loss` (L105–106) is a hook that imitation learning uses to add a copying
-    loss (Part 11).
-  - `act` with `greedy=True` takes the most likely action (L53–54), for tests.
+    0 and std 1 (L87, makes the step size the same whatever the reward size), then 4
+    epochs of shuffled mini-batches of 128 (L97–107), with gradient clipping to 0.5.
+    Then it **throws the rollout away** (L108).
+  - `act` with `greedy=True` takes the most likely action (L52–53), for tests.
 
 **On-policy vs off-policy:** PPO is **on-policy**. It can only learn from data
 collected by its current policy, which is why the rollout is thrown away after each
@@ -737,6 +762,8 @@ keeps 5% random moves and its buffer keeps rare good games.
 
 ## Part 9: The training loop and testing
 
+**Course:** lessons 5 and 8 (on-policy and off-policy learning, exploration).
+
 ### Theory
 
 Training = play many episodes, and learn from each step. Testing = play **without**
@@ -757,13 +784,11 @@ single games are noisy.
 - [`play_game` and `evaluate`, L33–52](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/training.py#L33-L52):
   play with `greedy=True` and average win rate, score, waves and lives.
 - [`train.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py):
-  - [L61–64](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py#L61-L64):
+  - [L56–59](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py#L56-L59):
     the seed is set for Python, numpy and torch, so runs can be repeated.
-  - [L77–81](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py#L77-L81):
-    optional imitation before RL (Part 11).
-  - [L84–88](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py#L84-L88):
+  - [L72–77](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py#L72-L77):
     the main loop.
-  - [L101–116](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py#L101-L116):
+  - [L90–103](https://github.com/AhmadKais/tower-defense-rl/blob/main/train.py#L90-L103):
     the final test on 100 games with **seed 1000**. The training games use the run's
     seed, so on random maps the test maps are different from the training maps: this
     is a real **generalization** test.
@@ -782,14 +807,20 @@ single games are noisy.
 
 ## Part 10: Model based planning: the planner
 
+**Course:** lesson 7 (model-based RL, planning with a model, "Control via Monte-Carlo Simulation", rollouts, MCTS).
+
 ### Theory
 
 **Model-free** RL (everything so far) learns from experience without knowing the
 rules. **Model-based** methods use a model of the environment to look ahead. We have a
 perfect model: the game itself. So we can **simulate** moves before making them.
 
-Our planner is a **rollout algorithm** guided by a policy (a small version of what
-AlphaZero does with tree search):
+Our planner is the **"Control via Monte-Carlo Simulation"** slide of lesson 7: given a
+model and a simulation policy, for each action simulate episodes from the current
+state, evaluate each action by its return, and pick the best. We use the trained PPO as
+the simulation policy, one simulated game per action, and only PPO's favourite actions
+(MCTS, from the same lecture, would also grow a search tree; ours is the simpler
+version):
 
 1. Ask the trained PPO policy for its **3 favourite** legal actions. The policy prunes
    217 actions down to 3 worth checking.
@@ -838,9 +869,8 @@ imagined waves.
 ### Results
 
 On random maps with fixed waves: PPO 51% → **planner 79%**, every seed improved. In
-hard mode the honest planner on the DAgger agent wins **30% against greedy's 16%** (300
-games). The planner that saw the real future had looked 6 points better (36%): the bug
-mattered.
+hard mode it raised PPO from 5% to 10% on new random maps, still below greedy's 14%:
+the look-ahead can only fix so much when the policy it builds on is weak.
 
 <details><summary>Questions</summary>
 
@@ -857,101 +887,9 @@ mattered.
 
 ---
 
-## Part 11: Learning from a teacher: behaviour cloning, DAgger, expert iteration
+## Part 11: How the experiments were run
 
-### Theory
-
-In hard mode PPO from scratch never got past greedy: random moves almost never stumble
-on a decent defense when the enemies change every game. **Imitation learning** gives a
-starting point, like AlphaGo first learned from human games and then from self-play.
-
-**Behaviour cloning (BC).** Let the teacher (greedy) play, store (board, teacher's
-move) pairs, and train the actor as a **classifier** that predicts the teacher's move.
-The loss is the **cross-entropy** (negative log-likelihood) of the teacher's action:
-
-```math
-L_\text{BC} = -\frac{1}{N} \sum_{i} \log \pi_\theta(a_i^\text{teacher} \mid s_i)
-```
-
-**The problem: distribution shift (compounding errors).** The student only saw boards
-from the *teacher's* games. After one mistake it is on a board the teacher never
-reaches, so it has no data there, makes more mistakes, and drifts further away.
-
-**DAgger** (Dataset Aggregation, Ross et al. 2011) fixes this. Let the **student** play,
-ask the teacher what *it* would do on every board the student reaches, add those pairs
-to the data, and train again. Repeat a few rounds. Now the data covers the boards the
-student really visits.
-
-**Critic pre-training.** If PPO starts with a trained actor but a random critic, the
-advantages are nonsense, and the first updates destroy the copy. So while copying, the
-critic also learns the **Monte Carlo return** $G_t$ of each board (the actual
-discounted reward that followed).
-
-**A fading copy loss.** During PPO the copying loss stays in, with a weight that goes
-down linearly to 0 over the first half of training. That is a **regularizer** that keeps
-the policy close to the teacher until the critic is good.
-
-**Expert iteration** (the AlphaZero loop): a planner on top of a policy is stronger than
-the policy. So copy the *planner* into the policy, train it, put the planner on top
-again, and repeat.
-
-### Code
-
-[`agents/imitation.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/imitation.py):
-
-- [`teacher_games`, L16–38](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/imitation.py#L16-L38):
-  plays games and stores the board, the mask, **the teacher's action**, and the
-  discounted return. With `student=` (DAgger) the teacher labels the board, but the
-  **student's** action is the one played (L28–30). The returns are worked out backwards
-  at the end of each game (L32–37), the same $G_t = r_t + \gamma G_{t+1}$ as in Part 1.
-- [`copy_loss`, L49–55](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/imitation.py#L49-L55):
-  the masked cross-entropy (L52), plus the critic's squared error if `value_coef > 0`
-  (L53–54).
-- [`copy_teacher`, L58–71](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/imitation.py#L58-L71):
-  ordinary supervised training, epochs of shuffled mini-batches.
-- [`TeacherLoss`, L74–91](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/imitation.py#L74-L91):
-  the fading copy loss, `0.5 × (1 − episodes / fade_episodes) × copy loss`, plugged
-  into PPO through `agent.extra_loss`.
-- [`learn_better_from_teacher`, L100–110](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/imitation.py#L100-L110):
-  copy with the critic, then `rounds` DAgger rounds (the student plays half as many
-  games each round, the data is added up), then the fading loss.
-- **Expert iteration**: `train.py --teacher <model>` makes the teacher the planner on
-  that PPO model ([`load_teacher`, `loading.py` L41–45](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/loading.py#L41-L45)).
-
-### Results (hard mode)
-
-| | new random maps | open map |
-|---|---|---|
-| greedy | 14% (16% on 300 games) | 17% (16% on 300 games) |
-| PPO from scratch (6) | 5% | 2% |
-| plain copy of greedy, then PPO (7b) | 10% | **26%** |
-| DAgger, then PPO (8b, 300 games) | 19% (a tie with greedy) | 17% (trained on the open map) |
-| **planner on the DAgger agent (8c, 300 games)** | **30%** | **61%** |
-| expert iteration, planner on it (9b) | 24% | 65% |
-
-The rows without "300 games" are on 100 games; the numbers in brackets are the result
-numbers in the README.
-
-Lessons: RL can improve on its teacher where the copy is good (open map, 7b). DAgger
-helps where the copy is poor (many different maps), but the fading loss holds PPO back
-where the copy is already perfect (open map, 8b). One round of expert iteration with a
-small budget did not help.
-
-<details><summary>Questions</summary>
-
-1. What is distribution shift in behaviour cloning, and how does DAgger fix it?
-   *Answer:* the student reaches boards the teacher never showed. DAgger lets the student
-   play and the teacher label those boards.
-2. Why train the critic during copying?
-   *Answer:* so PPO's first advantages are meaningful and don't destroy the copied actor.
-3. Why does the copy loss fade?
-   *Answer:* early on it keeps the policy close to the teacher; later RL must be free to
-   do better than the teacher.
-</details>
-
----
-
-## Part 12: How the experiments were run
+**Course:** the course structure lists a lecture on RL evaluation, but it has no slides; this part is general good practice for experiments.
 
 ### Theory: honest experiments
 
@@ -962,8 +900,8 @@ small budget did not help.
   The "unseen" map was never used for training the random-map agents and was **not
   changed after seeing the results**.
 - **Noise of a win rate.** With $n$ test games the standard error of a win rate $p$ is
-  $\sqrt{p(1-p)/n}$. At $p = 0.2$, $n = 300$ that is about 2.3 points, so the important
-  hard mode results were run on 300 games and differences of 3 points are called a tie.
+  $\sqrt{p(1-p)/n}$. At $p = 0.2$ and $n = 100$ test games that is 4 points, so a
+  difference under about 10 points between two agents is not evidence of anything.
 - **Ablations.** Remove one part and see if the result changes (hide input layers, no
   double DQN, a smaller network). This shows which parts matter.
 - **Report negative results.** Hard mode from scratch did not beat greedy; the README
@@ -976,10 +914,9 @@ small budget did not help.
   the README.
 - [`run_experiments.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/run_experiments.py):
   runs all of them × 3 seeds, 3 at a time, in separate processes. Finished runs are
-  skipped, so it can be stopped and started again. Runs that need another run's model
-  (`--teacher`) go in a second round (L49–63).
+  skipped, so it can be stopped and started again.
 - [`run_evaluations.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/run_evaluations.py):
-  re-runs every test in `results/evaluations.json` (the planner and the 300-game tests).
+  re-runs every test in `results/evaluations.json` (the baselines and the planner).
 - [`summarize.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/summarize.py)
   and [`charts.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/charts.py):
   the table (mean ± std over seeds) and the learning curves (moving average of 50
@@ -990,7 +927,7 @@ small budget did not help.
 
 ---
 
-## Part 13: The other scripts, the graphics and the tests
+## Part 12: The other scripts, the graphics and the tests
 
 ### Scripts you run
 
@@ -1018,7 +955,7 @@ Each tick is drawn as 3 frames so the enemies move smoothly between cells.
 
 ### The tests
 
-`python -m unittest -v` runs 37 tests. Read them as examples of how each function
+`python -m unittest -v` runs 35 tests. Read them as examples of how each function
 should behave:
 
 | file | what it checks |
@@ -1027,39 +964,37 @@ should behave:
 | [`tests/test_waves.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_waves.py) | random waves (8 waves, no floods, new every game), the `--see-waves` grids |
 | [`tests/test_agents.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_agents.py) | baselines pick legal moves, features, readiness, the Q-learning update moves towards the target, the cache bug |
 | [`tests/test_networks.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_networks.py) | one output per action on any map, the ring buffer, DQN picks only legal moves, GAE, PPO learning changes the policy |
-| [`tests/test_planning.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_planning.py) | scores, the planner leaves the real game alone and doesn't see the future waves, imitation copies the teacher, DAgger and the fading loss |
+| [`tests/test_planning.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_planning.py) | scores, the planner leaves the real game alone and doesn't see the future waves |
 | [`tests/test_learning.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/tests/test_learning.py) | approximate Q-learning really improves on a small map |
 
 ---
 
-## Part 14: Cheat sheet: concept → file
+## Part 13: Cheat sheet: concept → file and lesson
 
-| concept | where |
-|---|---|
-| MDP, reset / step, reward, episode end | `td/env.py` |
-| all the numbers of the game | `td/rules.py`, `td/enemies.py` |
-| maps, random maps (rejection sampling) | `td/maps.py` |
-| BFS, distance field, shortest path | `td/paths.py` |
-| legal actions, action masking | `td/legal.py`, `td/grid.py` |
-| action numbers ↔ (kind, cell) | `td/grid.py` `encode` / `decode` |
-| tower range, coverage, exposure | `td/coverage.py` |
-| the wave simulation, targeting | `td/wave.py` |
-| random waves, threat | `td/enemies.py` `make_random_waves`, `threat` |
-| observation channels, see-waves | `td/observation.py` |
-| one-step look-ahead of a placement | `agents/effects.py` |
-| random and greedy baselines | `agents/baselines.py` |
-| features, readiness | `agents/features.py` |
-| TD learning, linear Q, ε-greedy | `agents/approx_q.py` |
-| CNN, dilation, global pooling, Q and actor-critic heads | `agents/networks.py` |
-| replay buffer (ring buffer) | `agents/replay_buffer.py` |
-| DQN, target network, double DQN, Huber loss | `agents/dqn.py` |
-| GAE, clipped PPO loss, entropy bonus | `agents/ppo_math.py` |
-| rollouts, mini-batch epochs, advantage normalization | `agents/ppo.py` |
-| training loop, greedy test | `agents/training.py`, `train.py` |
-| policy-guided rollouts, information leakage | `agents/planner.py` |
-| behaviour cloning, DAgger, critic pre-training, fading loss | `agents/imitation.py` |
-| expert iteration | `agents/loading.py` `load_teacher`, `train.py --teacher` |
-| seeds, ablations, summaries | `experiment_list.py`, `run_experiments.py`, `summarize.py` |
+| concept | where | lesson |
+|---|---|---|
+| MDP, reset / step, reward, episode end | `td/env.py` | 1–3 |
+| all the numbers of the game | `td/rules.py`, `td/enemies.py` | – |
+| maps, random maps (rejection sampling) | `td/maps.py` | – |
+| BFS, distance field, shortest path | `td/paths.py` | not RL |
+| legal actions, action masking | `td/legal.py`, `td/grid.py` | not in the slides |
+| action numbers ↔ (kind, cell) | `td/grid.py` `encode` / `decode` | – |
+| tower range, coverage, exposure | `td/coverage.py` | – |
+| the wave simulation, targeting | `td/wave.py` | – |
+| random waves, threat | `td/enemies.py` `make_random_waves`, `threat` | – |
+| observation channels, see-waves | `td/observation.py` | 6, 9 |
+| one-step look-ahead of a placement | `agents/effects.py` | – |
+| random and greedy baselines | `agents/baselines.py` | – |
+| features, readiness | `agents/features.py` | 6 |
+| TD learning, linear Q, ε-greedy | `agents/approx_q.py` | 4, 5, 6 |
+| CNN, dilation, global pooling, Q and actor-critic heads | `agents/networks.py` | 9 (dilation: not in the slides) |
+| replay buffer (ring buffer) | `agents/replay_buffer.py` | 9 |
+| DQN, target network, double DQN, Huber loss | `agents/dqn.py` | 5, 9 (Huber: not in the slides) |
+| GAE, clipped PPO loss, entropy bonus | `agents/ppo_math.py` | 4, 8 (clip, entropy: not in the slides) |
+| rollouts, mini-batch epochs, advantage normalization | `agents/ppo.py` | 8 |
+| training loop, greedy test | `agents/training.py`, `train.py` | 5, 8 |
+| control by Monte-Carlo simulation, information leakage | `agents/planner.py` | 7 |
+| seeds, ablations, summaries | `experiment_list.py`, `run_experiments.py`, `summarize.py` | – |
 
 ### The one-minute version
 
@@ -1067,7 +1002,7 @@ The game is an MDP with 217 masked actions and a delayed reward. Greedy looks on
 ahead and can't plan a corridor. Approximate Q-learning is linear and can't either. DQN
 and PPO use a convolutional network over the whole board and find perfect defenses on a
 fixed map. PPO trained on random maps carries its strategy to new maps (51% against
-14%). Planning with the game as a model raises that to 79%. When the enemies change
-every game, RL from scratch fails. Copying greedy with DAgger first and then using PPO
-gets to greedy's level, and the honest planner on top clearly beats greedy (30% against
-16%).
+14%). Planning with the game as a model (control by Monte-Carlo simulation, lesson 7)
+raises that to 79%. When the enemies change every game, no learned agent beat greedy,
+not even with a preview of all the waves to come: the reward gets too noisy for our
+training budget, and we report that as a negative result.
