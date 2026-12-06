@@ -825,7 +825,7 @@ version):
    done K times, each time with other imagined future waves.
 3. Make the real move with the highest **mean return** over its K copies:
    ```math
-   q(s, a) = rac{1}{K} \sum_{k=1}^{K} G^k, \qquad a^* = rg\max_a q(s, a)
+   q(s, a) = \frac{1}{K} \sum_{k=1}^{K} G^k, \qquad a^* = \arg\max_a q(s, a)
    ```
    This is the formula on the slide. With fixed waves all K copies would play the same
    game, so K = 1 is used.
