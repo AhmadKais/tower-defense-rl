@@ -1,8 +1,8 @@
 # The neural networks for DQN and PPO (PyTorch).
 #
 # Both are fully convolutional: they give one output for every cell (a wall value and
-# a tower value), so the same weights work on any map. Dilated convolutions let a
-# cell "see" 15 cells far, and an average over the whole board gives every cell a
+# a tower value), so the same weights work on any map. Three 3 x 3 convolutions let a
+# cell "see" 3 cells far, and an average over the whole board gives every cell a
 # summary of the game (gold, wave, ...). That summary also gives the "start wave"
 # output, and for PPO the value of the state.
 
@@ -15,8 +15,8 @@ class Trunk(nn.Module):
     def __init__(self, channels, width=64):
         super().__init__()
         self.conv1 = nn.Conv2d(channels, width, 3, padding=1)
-        self.conv2 = nn.Conv2d(width, width, 3, padding=2, dilation=2)
-        self.conv3 = nn.Conv2d(width, width, 3, padding=4, dilation=4)
+        self.conv2 = nn.Conv2d(width, width, 3, padding=1)
+        self.conv3 = nn.Conv2d(width, width, 3, padding=1)
         self.board = nn.Linear(width, width)
 
     def forward(self, x):

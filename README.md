@@ -259,8 +259,8 @@ every move: build more, or is the defense ready?
 | runners, soldiers, tanks | the mix of the next wave |
 | (with `--see-waves`) 3 more | the danger of *all* waves still to come, one per enemy type |
 
-**Body:** three 3 × 3 convolutions with 64 channels, the second and the third dilated
-(2 and 4), so each cell sees most of the board. Then the average over the whole board
+**Body:** three 3 × 3 convolutions with 64 channels, so each cell sees 3 cells in every
+direction. Then the average over the whole board
 goes through a linear layer and is added back to every cell, so every cell also knows
 "the whole picture" (gold, wave, how the board looks).
 
@@ -283,11 +283,11 @@ DQN** the online network picks the best next action and the target network score
 which reduces the overestimation of a plain max:
 
 ```math
-y = r + \gamma \, Q_{\text{target}}\big(s', \arg\max_{a' \text{ legal}} Q(s', a')\big), \qquad \text{loss} = \text{Huber}\big(Q(s, a) - y\big)
+y = r + \gamma \, Q_{\text{target}}\big(s', \arg\max_{a' \text{ legal}} Q(s', a')\big), \qquad \text{loss} = \big(Q(s, a) - y\big)^2
 ```
 
 The max is only over legal actions in s' (the mask is stored in the buffer). Learning
-rate 3e-4, γ = 0.99, rewards × 0.1, gradients clipped at 10 (`agents/dqn.py`,
+rate 3e-4, γ = 0.99, rewards × 0.1 (`agents/dqn.py`,
 `agents/replay_buffer.py`).
 
 ### PPO
@@ -316,8 +316,8 @@ L = -\min\big(\rho_t A_t, \ \text{clip}(\rho_t, 0.8, 1.2) \, A_t\big) + 0.5 \, (
 ```
 
 The last term is an entropy bonus, which keeps the policy from becoming sure of itself
-too early. 4 epochs over each rollout in batches of 128, learning rate 3e-4, γ = 0.99,
-gradients clipped at 0.5 (`agents/ppo.py`, `agents/ppo_math.py`).
+too early. 4 epochs over each rollout in batches of 128, learning rate 3e-4, γ = 0.99
+(`agents/ppo.py`, `agents/ppo_math.py`).
 
 ### The planner (look-ahead with the game as a model)
 
@@ -357,6 +357,10 @@ mistake, which made it look better than it is (`agents/planner.py`; now
   standard error of about 4 points (for win rates around 15 to 30%). So a difference of
   less than about 10 points between two agents is not evidence of anything, and
   we say so where it happens.
+- **The numbers and the trained models in this README come from an earlier version of
+  the networks** (commit `a905c74`). We have since made the networks and their training
+  simpler, to keep to what the course taught, and have not trained them again yet, so
+  training with the current code gives somewhat different numbers.
 - Everything ran on a laptop CPU, 3 trainings at a time. One DQN run on random maps
   took about 6 hours, one PPO run about 35 minutes.
 - The list of every experiment and its settings is in `experiment_list.py`, and every

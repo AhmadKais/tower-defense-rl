@@ -409,7 +409,7 @@ the training games:
 ```
 
 Code: [`approx_q.py` L27–29](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/approx_q.py#L27-L29),
-the same in [`dqn.py` L42–44](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L42-L44);
+the same in [`dqn.py` L41–43](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L41-L43);
 the 60% is set in [`agents/loading.py` L26–35](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/loading.py#L26-L35).
 In tests `greedy=True` turns the random moves off.
 
@@ -487,7 +487,7 @@ which learn their own features from the raw board.
 
 ## Part 6: The neural network
 
-**Course:** lesson 9 (deep RL: a neural network as the function approximator, convolutional networks for images). Dilated convolutions and global average pooling are **(not in the slides)**: they are just ways to let every cell see the whole board.
+**Course:** lesson 9 (deep RL: a neural network as the function approximator, convolutional networks for images). Global average pooling is **(not in the slides)**: it is just the average of each channel over the board, so every cell can see the whole game.
 
 ### Theory: convolutional networks
 
@@ -496,10 +496,8 @@ are used at every cell (**weight sharing**), so something learned in one corner 
 everywhere. That fits a board game: a corridor is a corridor wherever it is.
 
 - **Receptive field**: how far a cell can "see". One 3 × 3 convolution sees 1 cell in
-  every direction. A **dilated** convolution spreads the 3 × 3 filter out (dilation 2
-  skips one cell between taps), so it sees further with the same number of weights.
-  Our three layers (dilation 1, 2, 4) give a receptive field of
-  $1 + 2(1 + 2 + 4) = 15$ cells, more than the 12-cell board width.
+  every direction, so our three layers see 3 cells in every direction (a 7 × 7 area).
+  That is not the whole board, so the network also uses the board average below.
 - **Global average pooling**: the average of each channel over the whole board gives
   one vector that sums up the board.
 - **Fully convolutional**: no layer depends on the board size, so the same weights work
@@ -510,7 +508,7 @@ everywhere. That fits a board game: a corridor is a corridor wherever it is.
 [`agents/networks.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/networks.py):
 
 - [`Trunk`, L14–29](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/networks.py#L14-L29):
-  3 convolutions with 64 channels and dilation 1, 2 and 4, each with ReLU. Then the
+  3 convolutions of 3 × 3 with 64 channels, each with ReLU. Then the
   board average goes through a linear layer and is **added to every cell** (L26–28),
   so each cell knows about the whole game. It returns the per-cell features and the
   board summary.
@@ -536,14 +534,15 @@ never won: **capacity matters**.
    *Answer:* every layer is a convolution or works on the board average; none has a
    size that depends on the board (`tests/test_networks.py` checks it).
 2. How far does one cell see after the trunk?
-   *Answer:* 15 cells from the convolutions, plus the whole board through the average.
+   *Answer:* 3 cells in every direction from the convolutions, plus the whole board
+   through the average.
 </details>
 
 ---
 
 ## Part 7: DQN
 
-**Course:** lesson 9 (experience replay, target networks, double Q-learning) and lesson 5 (double Q-learning). The Huber loss, the Adam optimizer and gradient clipping are **(not in the slides)**: standard deep learning details from the DQN paper.
+**Course:** lesson 9 (experience replay, target networks, double Q-learning) and lesson 5 (double Q-learning). The Adam optimizer is **(not in the slides)**: it is gradient descent with a separate, self-adjusting step size for every weight.
 
 ### Theory
 
@@ -580,28 +579,25 @@ And one improvement:
   numpy arrays used as a **ring buffer** (`pos = (i + 1) % capacity`, L27): when it is
   full the oldest transition is overwritten. It also stores the **legal mask of the
   next state** (L17), needed for the target. `sample` takes random indices (L30–33).
-- **Acting** ([`act`, `agents/dqn.py` L51–60](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L51-L60)):
+- **Acting** ([`act`, `agents/dqn.py` L50–59](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L50-L59)):
   ε-greedy, and the best action is searched **only among the legal ones**.
-- **Remember and train** ([`remember`, L62–68](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L62-L68)):
+- **Remember and train** ([`remember`, L61–67](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L61-L67)):
   store the step, train once per step after 1000 warm-up steps (so the buffer has some
-  variety first), and copy the weights to the target network every 500 steps (L67–68).
-- **The training step** ([`train_step`, L70–95](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L70-L95)):
-  - L79: $Q_\theta(s, a)$ of the actions that were taken (`gather` picks one column
+  variety first), and copy the weights to the target network every 500 steps (L66–67).
+- **The training step** ([`train_step`, L69–93](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/dqn.py#L69-L93)):
+  - L78: $Q_\theta(s, a)$ of the actions that were taken (`gather` picks one column
     per row).
-  - L81: the target network's values, with **illegal next actions set to −10⁹** so the
+  - L80: the target network's values, with **illegal next actions set to −10⁹** so the
     max can never pick them. Without that, the target would use the value of a move
     that can't be made.
-  - L82–86: double DQN: the online net chooses (`argmax`), the target net scores it.
-  - L88: plain DQN (the `--no-double` ablation).
-  - L89: `target = r + γ (1 − done) next_value`. `(1 − done)` drops the future at the
+  - L81–85: double DQN: the online net chooses (`argmax`), the target net scores it.
+  - L87: plain DQN (the `--no-double` ablation).
+  - L88: `target = r + γ (1 − done) next_value`. `(1 − done)` drops the future at the
     end of the game.
-  - L91: the **Huber loss** (`smooth_l1_loss`) **(not in the slides)**: the squared TD
-    error of the slides for small errors, but linear for big ones, so a few huge
-    errors can't blow up the gradient.
-  - L94: **gradient clipping** to norm 10, for the same reason.
-  - `torch.no_grad()` (L80) means the target is a constant: no gradient flows through
+  - L90: the loss is the **squared TD error** (`mse_loss`), the loss of the slides.
+  - `torch.no_grad()` (L79) means the target is a constant: no gradient flows through
     it, as in the formula.
-- **Settings** (L17–20): learning rate 3·10⁻⁴ (Adam), γ = 0.99, batch 64, buffer
+- **Settings** (L16–19): learning rate 3·10⁻⁴ (Adam), γ = 0.99, batch 64, buffer
   20,000, ε from 1 to 0.05.
 
 ### Results
@@ -648,7 +644,7 @@ baseline. Our `ActorCritic` network has both heads (Part 6).
 
 **Masked softmax**: the policy is a softmax over the logits. Setting the logits of
 illegal actions to −10⁹ makes their probability 0
-([`ppo.py` L44–48](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L43-L47)).
+([`ppo.py` L42–46](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L42-L46)).
 
 ### Theory: GAE (generalized advantage estimation)
 
@@ -673,7 +669,7 @@ Code: [`compute_advantages`, `agents/ppo_math.py` L12–26](https://github.com/A
 `delta` (L22) and `running` (L23) are the two formulas exactly. `not_done` stops the
 sum from crossing into the next game. `last_value` is $V$ of the state after the last
 step of the rollout (0 if the game ended there), see
-[`learn`, `ppo.py` L81–85](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L81-L85).
+[`learn`, `ppo.py` L80–84](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L80-L84).
 
 ### Theory: PPO, the clipped objective
 
@@ -718,17 +714,17 @@ explores by sampling from its own policy, not with ε.
   the clip (L35), the min and the minus sign (L36), the critic MSE (L37), the entropy
   (L38), all together with $c_v = 0.5$, $c_e = 0.01$ (L39).
 - [`PPOAgent`, `agents/ppo.py`](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py):
-  - [`sample`, L56–62](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L56-L62):
+  - [`sample`, L55–61](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L55-L61):
     samples an action and returns what PPO must remember: $\log \pi_\text{old}(a|s)$,
     $V(s)$ and the mask.
-  - [`remember`, L64–71](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L64-L71):
+  - [`remember`, L63–70](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L63-L70):
     adds the step to the **rollout**.
-  - [`learn`, L80–108](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L80-L108):
+  - [`learn`, L79–106](https://github.com/AhmadKais/tower-defense-rl/blob/main/agents/ppo.py#L79-L106):
     when the rollout has 1024 steps: compute the advantages, **normalize** them to mean
-    0 and std 1 (L87, makes the step size the same whatever the reward size), then 4
-    epochs of shuffled mini-batches of 128 (L97–107), with gradient clipping to 0.5.
-    Then it **throws the rollout away** (L108).
-  - `act` with `greedy=True` takes the most likely action (L52–53), for tests.
+    0 and std 1 (L86, makes the step size the same whatever the reward size), then 4
+    epochs of shuffled mini-batches of 128 (L96–105).
+    Then it **throws the rollout away** (L106).
+  - `act` with `greedy=True` takes the most likely action (L51–52), for tests.
 
 **On-policy vs off-policy:** PPO is **on-policy**. It can only learn from data
 collected by its current policy, which is why the rollout is thrown away after each
@@ -987,9 +983,9 @@ should behave:
 | random and greedy baselines | `agents/baselines.py` | – |
 | features, readiness | `agents/features.py` | 6 |
 | TD learning, linear Q, ε-greedy | `agents/approx_q.py` | 4, 5, 6 |
-| CNN, dilation, global pooling, Q and actor-critic heads | `agents/networks.py` | 9 (dilation: not in the slides) |
+| CNN, global pooling, Q and actor-critic heads | `agents/networks.py` | 9 |
 | replay buffer (ring buffer) | `agents/replay_buffer.py` | 9 |
-| DQN, target network, double DQN, Huber loss | `agents/dqn.py` | 5, 9 (Huber: not in the slides) |
+| DQN, target network, double DQN, squared TD error | `agents/dqn.py` | 5, 9 |
 | GAE, clipped PPO loss, entropy bonus | `agents/ppo_math.py` | 4, 8 (clip, entropy: not in the slides) |
 | rollouts, mini-batch epochs, advantage normalization | `agents/ppo.py` | 8 |
 | training loop, greedy test | `agents/training.py`, `train.py` | 5, 8 |
