@@ -46,11 +46,12 @@ The question behind the project: **can RL learn to adapt, or does it only memori
 4. [The algorithms](#the-algorithms)
 5. [How the experiments were run](#how-the-experiments-were-run)
 6. [Results](#results)
-7. [What we would do next](#what-we-would-do-next)
-8. [Project structure](#project-structure)
-9. [Team](#team)
-10. [Tests](#tests)
-11. [References](#references)
+7. [Related work](#related-work)
+8. [What we would do next](#what-we-would-do-next)
+9. [Project structure](#project-structure)
+10. [Team](#team)
+11. [Tests](#tests)
+12. [References](#references)
 
 ## Installation
 
@@ -563,6 +564,31 @@ waves that change every game the reward is too noisy for that.
 
 **Limits:** only 3 seeds, one board size, and DQN on random maps (and everything in
 hard mode) might need much longer training than we could run on a CPU.
+
+## Related work
+
+Reinforcement learning has been used for tower defense games before, but almost
+always in games where towers go on fixed spots next to a road that never changes:
+
+| work | what it does | how our project differs |
+|---|---|---|
+| [Bergdahl, Sestini and Gisslén, CoG 2024](https://arxiv.org/abs/2406.07980) | RL for the high-level decisions in Plants vs. Zombies, combined with a scripted AI; the combination succeeds in 57% of 40 levels against 48% for the scripted AI alone | fixed lanes, no maze. They also found a general agent hard to train, and like us found that a learned agent works best together with a hand written one or with planning |
+| [Harrison, Rivera, Stevens and Hogg, PACISE 2024](https://cs.millersville.edu/~chogg/static/papers/pacise2024-harrison_rivera_stevens_hogg-btdrl.pdf) | PPO in a balloon-popping tower defense game made in Unity; the path and the building areas change between games | the closest to our random maps, but the agent cannot change the path |
+| [Andersen, Goodwin and Granmo, 2017](https://arxiv.org/abs/1712.06180) | a Tower Line Wars environment (from Warcraft III) with deep Q-learning | an early proof of concept with DQN only |
+| [Green et al., 2019](https://arxiv.org/abs/1901.05431) | a tower defense testbed ("Attackers and Defenders") with a large discrete action space, used for curriculum learning | studies how to order the training levels, not where to build |
+| [Dias et al., 2022](https://link.springer.com/10.1007/978-3-030-95305-8_10) | a neural network agent that plays a tower defense game through high-level actions | plays an existing game, no maze building |
+| [Manolaki, master's thesis, 2020](https://pergamos.lib.uoa.gr/uoa/dl/object/2928827/file.pdf) | a tower defense game written for the thesis, with deep RL agents and a way to handle the large action space | the most similar setup: an own game and a large action space |
+| [TowerMind, 2026](https://arxiv.org/abs/2601.05899) | a tower defense benchmark for language model agents, with DQN and PPO as baselines | about language models; fixed building spots and fixed roads |
+
+What our project adds:
+
+1. **Building a maze.** Walls change the enemies' shortest path, so the worth of a
+   placement depends on everything else on the board. This is why the one-step greedy
+   rule and the linear Q-learning agent fail, and the networks succeed.
+2. **New maps in every game.** The agents are tested on maps they never saw in
+   training, and one map that was never used for training at all.
+3. **Planning with the game as a model** (control by Monte-Carlo simulation, lesson 7)
+   on top of a learned policy, compared with the policy alone on the same games.
 
 ## What we would do next
 
