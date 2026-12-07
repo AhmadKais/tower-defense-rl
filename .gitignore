@@ -6,3 +6,4 @@ results/experiments/*.log
 results/trial/
 models/trial/
 results/experiments_old/
+.venv/
