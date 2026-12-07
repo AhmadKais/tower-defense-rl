@@ -5,6 +5,7 @@
 
 import numpy as np
 import torch
+import torch.nn as nn
 from torch.distributions import Categorical
 
 from agents.networks import ActorCritic, pick_device
@@ -102,6 +103,7 @@ class PPOAgent:
                                 self.clip, self.value_coef, self.entropy_coef)
                 self.optimizer.zero_grad()
                 loss.backward()
+                nn.utils.clip_grad_norm_(self.net.parameters(), 0.5)
                 self.optimizer.step()
         self.clear()
 
