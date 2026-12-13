@@ -1,0 +1,54 @@
+48 runs, 5 at a time
+start retrain/dqn_random_seed0
+start retrain/dqn_random_seed1
+start retrain/dqn_random_seed2
+start retrain/ppo_random_seed0
+start retrain/ppo_random_seed1
+done  retrain/ppo_random_seed1 in 76.0 min
+start retrain/ppo_random_seed2
+done  retrain/ppo_random_seed0 in 77.2 min
+start retrain/dqn_open_seed0
+done  retrain/ppo_random_seed2 in 71.3 min
+start retrain/dqn_open_seed1
+done  retrain/dqn_open_seed0 in 205.6 min
+start retrain/dqn_open_seed2
+FAILED retrain/dqn_open_seed2, see results/retrain/dqn_open_seed2.log
+start retrain/ppo_open_seed0
+FAILED retrain/dqn_open_seed1, see results/retrain/dqn_open_seed1.log
+start retrain/ppo_open_seed1
+FAILED retrain/dqn_random_seed1, see results/retrain/dqn_random_seed1.log
+start retrain/ppo_open_seed2
+FAILED retrain/dqn_random_seed2, see results/retrain/dqn_random_seed2.log
+start retrain/dqn_unseen_seed0
+FAILED retrain/dqn_random_seed0, see results/retrain/dqn_random_seed0.log
+start retrain/dqn_unseen_seed1
+FAILED retrain/ppo_open_seed0, see results/retrain/ppo_open_seed0.log
+start retrain/dqn_unseen_seed2
+FAILED retrain/ppo_open_seed2, see results/retrain/ppo_open_seed2.log
+start retrain/ppo_unseen_seed0
+FAILED retrain/dqn_unseen_seed0, see results/retrain/dqn_unseen_seed0.log
+start retrain/ppo_unseen_seed1
+FAILED retrain/ppo_open_seed1, see results/retrain/ppo_open_seed1.log
+start retrain/ppo_unseen_seed2
+FAILED retrain/dqn_unseen_seed1, see results/retrain/dqn_unseen_seed1.log
+start retrain/ppo_random_waves_seed0
+FAILED retrain/dqn_unseen_seed2, see results/retrain/dqn_unseen_seed2.log
+start retrain/ppo_random_waves_seed1
+FAILED retrain/ppo_unseen_seed0, see results/retrain/ppo_unseen_seed0.log
+start retrain/ppo_random_waves_seed2
+FAILED retrain/ppo_unseen_seed1, see results/retrain/ppo_unseen_seed1.log
+FAILED retrain/ppo_unseen_seed2, see results/retrain/ppo_unseen_seed2.log
+start retrain/dqn_open_waves_seed0
+start retrain/dqn_open_waves_seed1
+FAILED retrain/ppo_random_waves_seed0, see results/retrain/ppo_random_waves_seed0.log
+start retrain/dqn_open_waves_seed2
+FAILED retrain/ppo_random_waves_seed1, see results/retrain/ppo_random_waves_seed1.log
+start retrain/ppo_open_waves_seed0
+FAILED retrain/ppo_random_waves_seed2, see results/retrain/ppo_random_waves_seed2.log
+start retrain/ppo_open_waves_seed1
+FAILED retrain/dqn_open_waves_seed0, see results/retrain/dqn_open_waves_seed0.log
+start retrain/ppo_open_waves_seed2
+FAILED retrain/dqn_open_waves_seed1, see results/retrain/dqn_open_waves_seed1.log
+start retrain/ppo_random_seen_seed0
+FAILED retrain/dqn_open_waves_seed2, see results/retrain/dqn_open_waves_seed2.log
+start retrain/ppo_random_seen_seed1

@@ -1,0 +1,94 @@
+48 runs, 5 at a time
+start retrain/dqn_random_seed0
+skip  retrain/ppo_random_seed1 (already done)
+skip  retrain/ppo_random_seed0 (already done)
+start retrain/dqn_random_seed1
+start retrain/dqn_random_seed2
+skip  retrain/ppo_random_seed2 (already done)
+skip  retrain/dqn_open_seed0 (already done)
+start retrain/dqn_open_seed1
+start retrain/dqn_open_seed2
+done  retrain/dqn_open_seed1 in 180.4 min
+start retrain/ppo_open_seed0
+done  retrain/ppo_open_seed0 in 18.9 min
+start retrain/ppo_open_seed1
+done  retrain/dqn_open_seed2 in 208.7 min
+start retrain/ppo_open_seed2
+done  retrain/ppo_open_seed1 in 15.7 min
+start retrain/dqn_unseen_seed0
+done  retrain/ppo_open_seed2 in 18.6 min
+start retrain/dqn_unseen_seed1
+done  retrain/dqn_unseen_seed0 in 230.7 min
+start retrain/dqn_unseen_seed2
+done  retrain/dqn_unseen_seed1 in 218.8 min
+start retrain/ppo_unseen_seed0
+done  retrain/ppo_unseen_seed0 in 16.8 min
+start retrain/ppo_unseen_seed1
+done  retrain/ppo_unseen_seed1 in 17.9 min
+start retrain/ppo_unseen_seed2
+done  retrain/ppo_unseen_seed2 in 17.9 min
+start retrain/ppo_random_waves_seed0
+done  retrain/ppo_random_waves_seed0 in 40.5 min
+start retrain/ppo_random_waves_seed1
+done  retrain/ppo_random_waves_seed1 in 41.1 min
+start retrain/ppo_random_waves_seed2
+done  retrain/ppo_random_waves_seed2 in 39.8 min
+start retrain/dqn_open_waves_seed0
+done  retrain/dqn_random_seed2 in 624.8 min
+start retrain/dqn_open_waves_seed1
+done  retrain/dqn_random_seed1 in 629.5 min
+start retrain/dqn_open_waves_seed2
+done  retrain/dqn_unseen_seed2 in 206.4 min
+start retrain/ppo_open_waves_seed0
+done  retrain/dqn_random_seed0 in 656.9 min
+start retrain/ppo_open_waves_seed1
+done  retrain/ppo_open_waves_seed0 in 12.2 min
+start retrain/ppo_open_waves_seed2
+done  retrain/ppo_open_waves_seed1 in 12.3 min
+start retrain/ppo_random_seen_seed0
+done  retrain/ppo_open_waves_seed2 in 11.9 min
+start retrain/ppo_random_seen_seed1
+done  retrain/ppo_random_seen_seed0 in 39.7 min
+start retrain/ppo_random_seen_seed2
+done  retrain/ppo_random_seen_seed1 in 39.4 min
+start retrain/dqn_open_seen_seed0
+done  retrain/ppo_random_seen_seed2 in 40.2 min
+start retrain/dqn_open_seen_seed1
+done  retrain/dqn_open_waves_seed0 in 134.9 min
+start retrain/dqn_open_seen_seed2
+done  retrain/dqn_open_waves_seed2 in 137.1 min
+start retrain/ppo_open_seen_seed0
+done  retrain/ppo_open_seen_seed0 in 13.1 min
+start retrain/ppo_open_seen_seed1
+done  retrain/dqn_open_waves_seed1 in 163.8 min
+start retrain/ppo_open_seen_seed2
+done  retrain/ppo_open_seen_seed1 in 12.5 min
+start retrain/dqn_open_small_seed0
+done  retrain/ppo_open_seen_seed2 in 13.1 min
+start retrain/dqn_open_small_seed1
+done  retrain/dqn_open_small_seed0 in 35.6 min
+start retrain/dqn_open_small_seed2
+done  retrain/dqn_open_small_seed1 in 37.5 min
+start retrain/dqn_open_no_double_seed0
+done  retrain/dqn_open_seen_seed0 in 142.0 min
+start retrain/dqn_open_no_double_seed1
+done  retrain/dqn_open_small_seed2 in 36.9 min
+start retrain/dqn_open_no_double_seed2
+done  retrain/dqn_open_seen_seed1 in 147.8 min
+start retrain/ppo_open_no_path_seed0
+done  retrain/dqn_open_seen_seed2 in 149.6 min
+start retrain/ppo_open_no_path_seed1
+done  retrain/ppo_open_no_path_seed0 in 19.6 min
+start retrain/ppo_open_no_path_seed2
+done  retrain/ppo_open_no_path_seed1 in 17.3 min
+start retrain/ppo_open_no_coverage_seed0
+done  retrain/ppo_open_no_path_seed2 in 18.9 min
+start retrain/ppo_open_no_coverage_seed1
+done  retrain/ppo_open_no_coverage_seed0 in 18.0 min
+start retrain/ppo_open_no_coverage_seed2
+done  retrain/ppo_open_no_coverage_seed1 in 18.5 min
+done  retrain/ppo_open_no_coverage_seed2 in 18.5 min
+done  retrain/dqn_open_no_double_seed0 in 145.8 min
+done  retrain/dqn_open_no_double_seed2 in 133.0 min
+done  retrain/dqn_open_no_double_seed1 in 140.2 min
+all done, now run: python summarize.py

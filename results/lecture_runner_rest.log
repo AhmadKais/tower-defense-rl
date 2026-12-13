@@ -1,0 +1,21 @@
+51 runs, 4 at a time
+start lecture/ppo_random_long_seed0
+start lecture/ppo_random_long_seed1
+start lecture/dqn_random_seed0
+start lecture/ppo_random_long_seed2
+done  lecture/ppo_random_long_seed1 in 308.4 min
+start lecture/dqn_random_seed1
+done  lecture/ppo_random_long_seed0 in 314.6 min
+start lecture/dqn_random_seed2
+done  lecture/ppo_random_long_seed2 in 317.9 min
+start lecture/ppo_random_seed0
+done  lecture/ppo_random_seed0 in 94.3 min
+start lecture/ppo_random_seed1
+done  lecture/ppo_random_seed1 in 88.6 min
+start lecture/ppo_random_seed2
+done  lecture/ppo_random_seed2 in 93.7 min
+start lecture/dqn_open_seed0
+done  lecture/dqn_random_seed0 in 850.2 min
+start lecture/dqn_open_seed1
+done  lecture/dqn_open_seed0 in 255.7 min
+start lecture/dqn_open_seed2
