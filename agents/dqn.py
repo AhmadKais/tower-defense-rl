@@ -88,10 +88,10 @@ class DQNAgent:
                 next_value = target_q.max(1).values
             target = rewards + self.gamma * (1 - dones) * next_value
 
-        loss = F.smooth_l1_loss(q, target)
+        # squared TD error (Lessons 6 and 9)
+        loss = F.mse_loss(q, target)
         self.optimizer.zero_grad()
         loss.backward()
-        nn.utils.clip_grad_norm_(self.net.parameters(), 10)
         self.optimizer.step()
 
     def end_episode(self):

@@ -14,8 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 from experiment_list import EXPERIMENTS, SEEDS
 
 
-def run_job(experiment, seed):
-    name = f"experiments/{experiment}_seed{seed}"
+def run_job(experiment, seed, folder="experiments"):
+    name = f"{folder}/{experiment}_seed{seed}"
     if os.path.exists("results/" + name + "_test.json"):
         print(f"skip  {name} (already done)", flush=True)
         return
@@ -39,12 +39,14 @@ def main():
     parser.add_argument("--only", nargs="*", default=None, help="experiment names to run")
     # 3 at a time: 6 used too much memory together with other programs
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--folder", default="experiments",
+                        help="output folder under models/ and results/")
     args = parser.parse_args()
 
     names = list(EXPERIMENTS)
     if args.only is not None:
         names = args.only
-    os.makedirs("results/experiments", exist_ok=True)
+    os.makedirs("results/" + args.folder, exist_ok=True)
 
     jobs = []
     for experiment in names:
@@ -54,7 +56,7 @@ def main():
 
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         for experiment, seed in jobs:
-            pool.submit(run_job, experiment, seed)
+            pool.submit(run_job, experiment, seed, args.folder)
     print("all done, now run: python summarize.py")
 
 

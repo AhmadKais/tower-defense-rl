@@ -1,7 +1,8 @@
 # The two formulas of PPO.
 #   compute_advantages: generalized advantage estimation (GAE), how much better each
 #                       action turned out than the critic expected
-#   ppo_loss: the clipped actor loss + the critic loss - an entropy bonus
+#   ppo_loss: the actor loss + a KL penalty that keeps the new policy close to the
+#             old one (the trust region of Lesson 8) + the critic loss
 
 import numpy as np
 import torch
@@ -26,14 +27,20 @@ def compute_advantages(rewards, values, dones, last_value, gamma, lam):
     return advantages, returns
 
 
-def ppo_loss(net, obs, masks, actions, old_log_probs, advantages, returns,
-             clip, value_coef, entropy_coef):
+def ppo_loss(net, obs, masks, actions, old_log_probs, old_logits, advantages, returns,
+             kl_coef, value_coef):
+    # Lesson 8, "Increasing robustness with trust regions": maximise J(theta) - eta * KL(old || new).
+    # The rollout was played by the old policy, so the actor term is weighted by the
+    # importance sampling ratio pi_new / pi_old (Lesson 5).
     logits, values = net(obs)
-    dist = Categorical(logits=logits.masked_fill(~masks, -1e9))
-    log_probs = dist.log_prob(actions)
+    logits = logits.masked_fill(~masks, -1e9)
+    log_probs = Categorical(logits=logits).log_prob(actions)
     ratio = torch.exp(log_probs - old_log_probs)
-    clipped = torch.clamp(ratio, 1 - clip, 1 + clip)
-    actor_loss = -torch.min(ratio * advantages, clipped * advantages).mean()
+    actor_loss = -(ratio * advantages).mean()
+    # KL(pi_old || pi_new) over all legal actions, averaged over the states
+    old_log_pi = torch.log_softmax(old_logits, dim=1)
+    new_log_pi = torch.log_softmax(logits, dim=1)
+    kl = (old_log_pi.exp() * (old_log_pi - new_log_pi)).masked_fill(~masks, 0.0).sum(1).mean()
+    # the critic: squared error to the lambda-return (Lessons 4 and 8)
     critic_loss = F.mse_loss(values, returns)
-    entropy = dist.entropy().mean()
-    return actor_loss + value_coef * critic_loss - entropy_coef * entropy
+    return actor_loss + kl_coef * kl + value_coef * critic_loss

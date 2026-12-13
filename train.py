@@ -30,6 +30,8 @@ def parse_args():
     parser.add_argument("--extra-tests", nargs="*", default=[],
                         help="more maps to test on at the end (generalization)")
     parser.add_argument("--no-double", action="store_true", help="DQN without double DQN")
+    parser.add_argument("--kl-coef", type=float, default=1.0,
+                        help="PPO: weight eta of the KL penalty (lesson 8)")
     parser.add_argument("--small-dqn", action="store_true", help="DQN with a smaller network")
     parser.add_argument("--hide", nargs="*", default=[], choices=CHANNEL_NAMES,
                         help="observation grids to leave out (ablation)")
@@ -64,7 +66,7 @@ def main():
         args.random_waves = True
     env = make_env(args.map, args.seed, args)
     agent = new_agent(args.agent, env, args.episodes, double_dqn=not args.no_double,
-                      small_dqn=args.small_dqn)
+                      small_dqn=args.small_dqn, kl_coef=args.kl_coef)
     test_map = args.test_map  # random maps are tested on other maps than in training
     if test_map is None:
         test_map = args.map

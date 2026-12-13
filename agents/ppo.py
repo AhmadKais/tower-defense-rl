@@ -1,7 +1,7 @@
 # PPO (proximal policy optimization), an actor-critic method. The actor gives a
 # probability for every legal action, the critic guesses the value of the state.
 # After every rollout the actor is pushed towards actions that turned out better than
-# expected, but only a little per update (clipping). The formulas are in ppo_math.py.
+# expected, but only a little per update (a KL penalty, the trust region of lesson 8). The formulas are in ppo_math.py.
 
 import numpy as np
 import torch
@@ -13,17 +13,16 @@ from agents.ppo_math import compute_advantages, ppo_loss
 
 
 class PPOAgent:
-    def __init__(self, obs_shape, n_actions, lr=3e-4, gamma=0.99, lam=0.95, clip=0.2,
-                 epochs=4, batch_size=128, rollout_steps=1024, entropy_coef=0.01,
+    def __init__(self, obs_shape, n_actions, lr=3e-4, gamma=0.99, lam=0.95, kl_coef=1.0,
+                 epochs=4, batch_size=128, rollout_steps=1024,
                  value_coef=0.5, reward_scale=0.1):
         self.device = pick_device()
         self.gamma = gamma
         self.lam = lam
-        self.clip = clip
+        self.kl_coef = kl_coef
         self.epochs = epochs
         self.batch_size = batch_size
         self.rollout_steps = rollout_steps
-        self.entropy_coef = entropy_coef
         self.value_coef = value_coef
         self.reward_scale = reward_scale
         self.episodes = 0
@@ -92,6 +91,9 @@ class PPOAgent:
         old_log_probs = torch.tensor(self.log_probs, device=self.device)
         advantages = torch.tensor(advantages, device=self.device)
         returns = torch.tensor(returns, device=self.device)
+        # the old policy over all actions, for the KL penalty
+        with torch.no_grad():
+            old_logits = self.net(obs)[0].masked_fill(~masks, -1e9)
 
         n = len(self.actions)
         for epoch in range(self.epochs):
@@ -99,11 +101,10 @@ class PPOAgent:
             for start in range(0, n, self.batch_size):
                 idx = order[start:start + self.batch_size]
                 loss = ppo_loss(self.net, obs[idx], masks[idx], actions[idx],
-                                old_log_probs[idx], advantages[idx], returns[idx],
-                                self.clip, self.value_coef, self.entropy_coef)
+                                old_log_probs[idx], old_logits[idx], advantages[idx],
+                                returns[idx], self.kl_coef, self.value_coef)
                 self.optimizer.zero_grad()
                 loss.backward()
-                nn.utils.clip_grad_norm_(self.net.parameters(), 0.5)
                 self.optimizer.step()
         self.clear()
 

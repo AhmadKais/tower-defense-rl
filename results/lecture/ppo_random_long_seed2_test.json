@@ -1,0 +1,21 @@
+{
+  "win_rate": 0.73,
+  "score": 96.11,
+  "waves": 7.61,
+  "lives": 5.12,
+  "seed": 2,
+  "episodes": 30000,
+  "test_map": "random",
+  "on unseen": {
+    "win_rate": 1.0,
+    "score": 110.0,
+    "waves": 8.0,
+    "lives": 7.0
+  },
+  "on open": {
+    "win_rate": 1.0,
+    "score": 118.0,
+    "waves": 8.0,
+    "lives": 10.0
+  }
+}
