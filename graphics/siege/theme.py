@@ -44,6 +44,19 @@ def font(size, bold=False, italic=False):
     return pygame.font.SysFont("georgia,timesnewroman,serif", size, bold=bold, italic=italic)
 
 
+def heart(surface, x, y, size, color):
+    # a little heart with a dark outline, centred on (x, y)
+    size = max(2.0, size)
+    for grow, col in ((1.3, (40, 10, 12)), (1.0, color)):
+        r = size * 0.5 * grow
+        pygame.draw.circle(surface, col, (int(x - size * 0.45), int(y - size * 0.25)), int(r))
+        pygame.draw.circle(surface, col, (int(x + size * 0.45), int(y - size * 0.25)), int(r))
+        tip = [(x - size * 0.95 * grow, y - size * 0.05), (x + size * 0.95 * grow, y - size * 0.05),
+               (x, y + size * 0.95 * grow)]
+        pygame.draw.polygon(surface, col, tip)
+    pygame.draw.circle(surface, (255, 200, 200), (int(x - size * 0.5), int(y - size * 0.4)), max(1, int(size * 0.18)))
+
+
 class Siege:
     def __init__(self, light):
         self.light = light
@@ -60,6 +73,9 @@ class Siege:
         self.board_key = None
         self.smoke = []
         self.sparks = []
+        self.embers = []                    # sparks from the castle gate when an enemy gets in
+        self.hearts = []                    # lost lives flying to the Lives counter: [x, y, age]
+        self.lives_flash = 0
         self.glow_cache = {}
         self.fonts = {}
 
@@ -294,7 +310,8 @@ class Siege:
         hit = {e for _, e in shots} if shots else set()
         places = [] if enemies is None else [self.enemy_place(env, e, progress) for e in enemies]
         self.fx.update(enemies, [(p[0], p[1]) for p in places])
-        escaped = any(item[0] == "escaped" and item[3] < 8 for item in self.fx.items)
+        escaped = [item for item in self.fx.items if item[0] == "escaped"]
+        hit_age = min((item[3] for item in escaped), default=99)     # frames since an enemy got in
 
         # what stands on the board, back row first
         items = []
@@ -316,7 +333,12 @@ class Siege:
             if kind == "wizard":
                 board.blit(self.runes, (int(x - self.runes.get_width() / 2), int(y - self.runes.get_height() / 2)))
         cx, cy = self.castle_place(env)
-        items.append((cy, 1, "castle", cx, cy, None))
+        for item in escaped:
+            if item[3] == 1:                                  # an enemy just reached the castle
+                self.castle_hit(cx, cy, 2 if item[4] == "tank" else 1)
+        shake = max(0.0, 1 - hit_age / 14)
+        items.append((cy, 1, "castle", cx + math.sin(self.frame * 2.7) * 4 * shake,
+                      cy + math.cos(self.frame * 3.3) * 1.5 * shake, None))
         sx, sy = self.cave_place(env)
         items.append((sy, 0, "cave", sx, sy, None))
         for enemy, (x, y, left, along) in zip(enemies or [], places):
@@ -332,7 +354,7 @@ class Siege:
         for _, _, name, x, y, extra in items:
             if extra is None:
                 image = None
-                if name == "castle" and escaped and self.frame % 4 < 2:
+                if name == "castle" and hit_age < 8 and self.frame % 4 < 2:
                     image = self.pics["castle"]["image"].copy()
                     image.fill((90, 30, 30, 0), special_flags=pygame.BLEND_RGB_ADD)
                 self.put(board, name, x, y, image)
@@ -347,12 +369,14 @@ class Siege:
             for cell, name, kind, x, y in towers:
                 if cell in targets:
                     self.shoot(board, env, cell, name, kind, x, y, targets[cell], places, progress)
+        self.draw_embers(board)
         self.draw_numbers(board)
         self.game_over(board, env, cx, cy)
         screen.blit(board, (0, 0))
         if thoughts is not None and enemies is None:
             self.draw_plan(screen, env, thoughts)
         self.draw_panel(screen, env, message, fps, paused)
+        self.draw_hearts(screen, env)
 
     def draw_enemy(self, board, env, name, x, y, extra, progress, hit):
         enemy, left, along = extra
@@ -426,6 +450,55 @@ class Siege:
                 flick = 0.7 + 0.3 * math.sin(self.frame * 0.5 + k * 1.7) * math.sin(self.frame * 0.23 + k)
                 self.glow(board, cx + fx, cy + fy, 12, (255, 120, 40), 0.9 * flick)
                 self.glow(board, cx + fx, cy + fy - 4, 6, (255, 220, 120), 0.8 * flick)
+
+    def castle_hit(self, cx, cy, lives):
+        # sparks fly from the gate, and the lost lives leave the castle as hearts
+        for k in range(26):
+            a, speed = random.uniform(math.pi * 1.05, math.pi * 1.95), random.uniform(1.0, 3.6)
+            color = random.choice([(255, 90, 60), (255, 170, 70), (255, 226, 130)])
+            vx, vy = math.cos(a) * speed, math.sin(a) * speed
+            self.embers.append([cx + random.uniform(-14, 14), cy - 22, vx, vy, 0, color])
+        for k in range(lives):
+            self.hearts.append([cx - 8 + 16 * k, cy - 60, -6 * k])
+
+    def draw_embers(self, board):
+        for e in self.embers:
+            e[0] += e[2]
+            e[1] += e[3]
+            e[3] += 0.12                                       # they fall back down
+            e[4] += 1
+        self.embers = [e for e in self.embers if e[4] < 26]
+        for x, y, vx, vy, age, color in self.embers:
+            fade = 1 - age / 26
+            self.glow(board, x, y, 4, color, fade)
+            pygame.draw.circle(board, color, (int(x), int(y)), 1)
+
+    def draw_hearts(self, screen, env):
+        # each lost life flies in an arc to the Lives counter in the panel and bursts there
+        target = (env.width * CELL + PANEL - 40, 135)
+        flight, pop = 26, 10
+        for h in self.hearts:
+            h[2] += 1
+            if h[2] == flight:
+                self.lives_flash = 16
+        self.hearts = [h for h in self.hearts if h[2] < flight + pop]
+        for x0, y0, age in self.hearts:
+            if age < 0:
+                continue
+            if age < flight:
+                t = age / flight
+                t = t * t * (3 - 2 * t)
+                x = x0 + (target[0] - x0) * t
+                y = y0 + (target[1] - y0) * t - math.sin(t * math.pi) * 90
+                heart(screen, x, y, 9 + 3 * math.sin(t * math.pi), (220, 40, 50))
+            else:                                              # the burst
+                t = (age - flight) / pop
+                r = int(8 + t * 18)
+                layer = pygame.Surface((r * 2 + 4, r * 2 + 4), pygame.SRCALPHA)
+                pygame.draw.circle(layer, (255, 80, 70, int(220 * (1 - t))), (r + 2, r + 2), r, 3)
+                screen.blit(layer, (target[0] - r - 2, target[1] - r - 2))
+                if t < 0.5:
+                    heart(screen, target[0], target[1], 10 * (1 - t), (255, 120, 110))
 
     def draw_dust(self, board):
         # a puff of dust where an enemy fell
@@ -591,7 +664,10 @@ class Siege:
         for i in range(len(env.waves)):
             col = (110, 170, 80) if i < env.wave else GOLD if i == env.wave else (70, 52, 36)
             pygame.draw.rect(s, col, (26 + i * bar_w, 106, bar_w - 4, 6), border_radius=3)
-        row(124, "Lives", str(env.lives), (230, 110, 90) if env.lives <= 3 else TEXT)
+        if self.lives_flash > 0:                              # a life was just lost
+            self.lives_flash -= 1
+            pygame.draw.rect(s, (150, 30, 30), (16, 120, PANEL - 32, 28), border_radius=6)
+        row(124, "Lives", str(env.lives), (230, 110, 90) if env.lives <= 3 or self.lives_flash else TEXT)
         row(150, "Gold", str(env.gold))
         row(176, "Defeated", str(env.kills))
         row(202, "Score", f"{env.score:.0f}")

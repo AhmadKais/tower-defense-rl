@@ -24,7 +24,7 @@ from graphics.siege.figures import F
 from graphics.siege.scenery import C, GLOWS, Shadows
 from graphics.siege.shapes import Layer, blit_layer, rgb, smooth, value_noise
 
-VERSION = 2               # change it to rebuild the pictures after editing the drawings
+VERSION = 3               # change it to rebuild the pictures after editing the drawings
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
 TOWER_H = 228             # the height of a tower with its figure, for its shadow
 
@@ -153,7 +153,7 @@ def cave_drawing(L, sh, cx, by):
 
 
 def enemy_drawing(kind):
-    make = {"runner": (figures.goblin2, 1.25), "soldier": (figures.raider2, 1.2), "tank": (figures.troll2, 1.1)}[kind]
+    make = {"runner": (figures.goblin2, 1.25), "soldier": (figures.raider2, 1.2), "tank": (figures.troll2, 1.5)}[kind]   # trolls tower over the rest
     spr = shapes.bigger(make[0](), make[1] / shapes.K)
 
     def draw(L, sh, cx, by):
@@ -302,7 +302,7 @@ def build(light, say=print):
     keep("cave", render(cave_drawing, 320, 220, 160, 160, light))
     say("drawing the enemies")
     for kind in ("runner", "soldier", "tank"):
-        keep("enemy_" + kind, render(enemy_drawing(kind), 260, 300, 130, 250, light))
+        keep("enemy_" + kind, render(enemy_drawing(kind), 300, 300, 150, 250, light))
     runes().save(os.path.join(out, "runes.png"))
     text = json.dumps(meta, indent=1)           # the list is written last: its presence means all is built
     with open(os.path.join(out, "pictures.json"), "w") as f:
